@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+kitfox-derive.path = "kitfox-derive"
 
 [workspace]
 members = [".", "kitfox-derive"]
