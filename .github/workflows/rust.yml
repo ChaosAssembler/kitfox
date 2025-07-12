@@ -28,7 +28,7 @@ jobs:
       run: cargo +nightly update -Zdirect-minimal-versions
     
     - name: Rust/Cargo Cache
-      uses: actions/cache@v4.0.0
+      uses: actions/cache@v4.2.3
       with:
         path: |
           ~/.cargo/bin/
