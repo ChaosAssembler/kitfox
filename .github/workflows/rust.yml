@@ -27,7 +27,8 @@ jobs:
     - name: Generate Lockfile with minimal Dependency Versions
       run: cargo +nightly update -Zdirect-minimal-versions
     
-    - uses: actions/cache@v4
+    - name: Rust/Cargo Cache
+      uses: actions/cache@v4.0.0
       with:
         path: |
           ~/.cargo/bin/
