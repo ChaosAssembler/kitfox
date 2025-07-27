@@ -79,6 +79,7 @@ fn gen_service_member_map(
 pub fn derive_host_default_impl(token_stream: TokenStream) -> TokenStream {
     let struct_item = parse_macro_input!(token_stream as syn::ItemStruct);
     let struct_ident = &struct_item.ident;
+
     let field_members = struct_item
         .fields
         .iter()
@@ -94,13 +95,33 @@ pub fn derive_host_default_impl(token_stream: TokenStream) -> TokenStream {
 
     let build_member_inner_or_init_expr = field_members.map(|member| -> syn::Expr {
         parse_quote!(
-            build_host.#member.take().unwrap_or_else(|| ::kitfox::module::Module::new(&build_host))
+            build_host.#member.take().unwrap_or_else(|| NewWithHost::new_with_host(&build_host))
         )
     });
 
-    let service_member_map = proc_try!(gen_service_member_map(&struct_item));
-    let services = service_member_map.keys();
-    let service_members = service_member_map.values();
+    let member_type_map: HashMap<syn::Member, &syn::Type> = struct_item
+        .fields
+        .iter()
+        .enumerate()
+        .map(|(field_idx, field)| {
+            (
+                field
+                    .ident
+                    .clone()
+                    .map(syn::Member::Named)
+                    .unwrap_or(syn::Member::Unnamed(field_idx.into())),
+                &field.ty,
+            )
+        })
+        .collect();
+
+    let comp_service_member_map = proc_try!(gen_service_member_map(&struct_item));
+
+    let comp_services = comp_service_member_map.keys();
+    let comp_service_members = comp_service_member_map.values();
+    let comp_service_member_types = comp_service_member_map
+        .values()
+        .map(|member| &member_type_map[member]);
 
     let (build_host_struct_item, self_host_expr): (syn::ItemStruct, syn::ExprStruct) =
         match &struct_item.fields {
@@ -113,7 +134,9 @@ pub fn derive_host_default_impl(token_stream: TokenStream) -> TokenStream {
                 (
                     parse_quote!(
                         struct BuildHost {
-                            #(#field_idents: ::std::cell::OnceCell<#field_types>,)*
+                            #(
+                                #field_idents: ::std::cell::OnceCell<#field_types>,
+                            )*
                         }
                     ),
                     parse_quote!(
@@ -125,7 +148,7 @@ pub fn derive_host_default_impl(token_stream: TokenStream) -> TokenStream {
             }
             syn::Fields::Unnamed(_) => (
                 parse_quote!(
-                    struct BuildHost(#(#field_types),*);
+                    struct BuildHost(#(::std::cell::OnceCell<#field_types>),*);
                 ),
                 parse_quote!(
                     Self(#(#build_member_inner_or_init_expr),*)
@@ -144,73 +167,40 @@ pub fn derive_host_default_impl(token_stream: TokenStream) -> TokenStream {
             fn default() -> Self {
                 #[derive(::std::default::Default)]
                 #build_host_struct_item
-                impl ::kitfox::host::Host for BuildHost {
-                    fn get_module_dyn(&self, service_type_id: ::std::any::TypeId)
-                        -> ::std::option::Option<&dyn ::kitfox::module::AsService>
-                    {
-                        #(
-                            if ::std::any::TypeId::of::<dyn #services>() == service_type_id {
-                                return ::std::option::Option::Some(
-                                    self.#service_members.get_or_init(|| ::kitfox::module::Module::new(self))
-                                );
-                            }
-                        )*
-                        ::std::option::Option::None
+                #(
+                    impl<'s> ::kitfox::GetService<'s, &'s dyn #comp_services> for BuildHost {
+                        fn get_service(&'s self) -> &'s dyn #comp_services {
+                            self.#comp_service_members
+                                .get_or_init(|| NewWithHost::new_with_host(self))
+                                .get_service()
+                        }
                     }
-                }
+                    impl<'s> ::kitfox::GetService<'s, ::std::rc::Rc<dyn #comp_services>> for BuildHost
+                        where
+                            #comp_service_member_types:
+                                ::kitfox::GetService<'s, ::std::rc::Rc<dyn #comp_services>>
+                    {
+                        fn get_service(&'s self) -> ::std::rc::Rc<dyn #comp_services> {
+                            self.#comp_service_members
+                                .get_or_init(|| NewWithHost::new_with_host(self))
+                                .get_service()
+                        }
+                    }
+                )*
 
                 let mut build_host = BuildHost::default();
 
                 #self_host_expr
             }
         }
-    ).into()
-}
-
-#[proc_macro_derive(Host, attributes(services))]
-pub fn derive_host_impl(token_stream: TokenStream) -> TokenStream {
-    let struct_item = parse_macro_input!(token_stream as syn::ItemStruct);
-    let struct_ident = &struct_item.ident;
-
-    let service_member_map = proc_try!(gen_service_member_map(&struct_item));
-
-    let services = service_member_map.keys();
-    let service_members = service_member_map.values();
-
-    quote!(
-        impl ::kitfox::host::Host for #struct_ident {
-            fn get_module_dyn(&self, service_type_id: ::std::any::TypeId)
-                -> ::std::option::Option<&dyn ::kitfox::module::AsService>
-            {
-                #(
-                    if ::std::any::TypeId::of::<dyn #services>() == service_type_id {
-                        return ::std::option::Option::Some(&self.#service_members);
-                    }
-                )*
-                ::std::option::Option::None
-            }
-        }
     )
     .into()
 }
 
-#[proc_macro_derive(Module, attributes(services))]
-pub fn derive_module_impl(token_stream: TokenStream) -> TokenStream {
+#[proc_macro_derive(GetService, attributes(services, deferred))]
+pub fn derive_get_service_impl(token_stream: TokenStream) -> TokenStream {
     let struct_item = parse_macro_input!(token_stream as syn::ItemStruct);
     let struct_ident = &struct_item.ident;
-
-    let field_members = struct_item
-        .fields
-        .iter()
-        .enumerate()
-        .map(|(field_idx, field)| {
-            field
-                .ident
-                .clone()
-                .map(syn::Member::Named)
-                .unwrap_or(syn::Member::Unnamed(field_idx.into()))
-        });
-    let field_types = struct_item.fields.iter().map(|field| &field.ty);
 
     let service_paths: Vec<syn::Path> = proc_try!(
         struct_item
@@ -223,36 +213,106 @@ pub fn derive_module_impl(token_stream: TokenStream) -> TokenStream {
             .collect()
     );
 
+    let member_type_map: HashMap<syn::Member, &syn::Type> = struct_item
+        .fields
+        .iter()
+        .enumerate()
+        .map(|(field_idx, field)| {
+            (
+                field
+                    .ident
+                    .clone()
+                    .map(syn::Member::Named)
+                    .unwrap_or(syn::Member::Unnamed(field_idx.into())),
+                &field.ty,
+            )
+        })
+        .collect();
+
+    let comp_service_member_map = proc_try!(gen_service_member_map(&struct_item));
+
+    let comp_services = comp_service_member_map.keys();
+    let comp_service_members = comp_service_member_map.values();
+    let comp_service_member_types = comp_service_member_map
+        .values()
+        .map(|member| &member_type_map[member]);
+
     quote!(
-        impl ::kitfox::module::Module for #struct_ident {
-            fn new(host: &dyn ::kitfox::host::Host) -> Self
-            where
-                Self: ::std::marker::Sized,
-            {
-                use ::kitfox::host::HostExt;
-                Self {
-                    #(
-                        #field_members: host
-                            .get_rc_service::<#field_types>()
-                            .expect(concat!("service '", stringify!(#field_types), "' is not availible"))
-                            .clone()
-                    ),*
+        #(
+            impl<'s> ::kitfox::GetService<'s, &'s dyn #service_paths> for #struct_ident {
+                fn get_service(&'s self) -> &'s dyn #service_paths {
+                    self
                 }
             }
-        }
-        impl ::kitfox::module::AsService for #struct_ident {
-            fn as_service(&self, service_trait_id: ::std::any::TypeId)
-                -> ::std::option::Option<DynServiceRef>
+            impl<'s> ::kitfox::RcGetService<'s, ::std::rc::Rc<dyn #service_paths>> for #struct_ident {
+                fn rc_get_service(self: &'s ::std::rc::Rc<Self>) -> ::std::rc::Rc<dyn #service_paths> {
+                    self.clone()
+                }
+            }
+        )*
+        #(
+            impl<'s> ::kitfox::GetService<'s, &'s dyn #comp_services> for #struct_ident {
+                fn get_service(&'s self) -> &'s dyn #comp_services {
+                    self.#comp_service_members.get_service()
+                }
+            }
+            impl<'s> ::kitfox::GetService<'s, ::std::rc::Rc<dyn #comp_services>> for #struct_ident
+                where
+                    #comp_service_member_types:
+                        ::kitfox::GetService<'s, ::std::rc::Rc<dyn #comp_services>>
             {
-                #(
-                    if service_trait_id == ::std::any::TypeId::of::<dyn #service_paths>() {
-                        return Some(::kitfox::service::DynServiceRef::new::<dyn #service_paths>(self))
-                    }
-                )*
-                None
+                fn get_service(&'s self) -> ::std::rc::Rc<dyn #comp_services> {
+                    self.#comp_service_members.get_service()
+                }
+            }
+        )*
+    )
+    .into()
+}
+
+#[proc_macro_derive(NewWithHost, attributes(services))]
+pub fn derive_new_with_host_impl(token_stream: TokenStream) -> TokenStream {
+    let struct_item = parse_macro_input!(token_stream as syn::ItemStruct);
+    let struct_ident = &struct_item.ident;
+
+    let field_types = struct_item.fields.iter().map(|field| &field.ty);
+
+    let self_expr: syn::Expr = match &struct_item.fields {
+        syn::Fields::Named(fields) => {
+            let field_idents = fields
+                .named
+                .iter()
+                .map(|field| field.ident.as_ref().unwrap());
+            syn::parse_quote!(
+                Self {
+                    #(
+                        #field_idents: host.get_service(),
+                    )*
+                }
+            )
+        }
+        syn::Fields::Unnamed(fields) => {
+            let get_service_exprs = (0..fields.unnamed.len()).map(|_| quote!(host.get_service()));
+            syn::parse_quote!(
+                Self ( #(#get_service_exprs),* )
+            )
+        }
+        syn::Fields::Unit => {
+            syn::parse_quote!(Self)
+        }
+    };
+
+    quote!(
+        impl<'h, Host> ::kitfox::NewWithHost<'h, Host> for #struct_ident
+        where #(
+            Host:
+                ::kitfox::GetService<'h, #field_types>,
+        )*
+        {
+            fn new_with_host(host: &'h Host) -> Self {
+                #self_expr
             }
         }
-        impl Service for CliRunner {}
     )
     .into()
 }
