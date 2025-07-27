@@ -1,6 +1,7 @@
-pub mod host;
-mod lazy;
-pub mod module;
-pub mod ref_counter;
-mod sealed;
-pub mod service;
+pub use kitfox_derive::{GetService, HostDefault, NewWithHost};
+
+pub use get_service::{ArcGetService, GetService, RcGetService};
+pub use module::{InitWithHost, NewWithHost};
+
+mod get_service;
+mod module;
