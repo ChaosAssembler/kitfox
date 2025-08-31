@@ -1,4 +1,7 @@
-use std::{rc::Rc, sync::Arc};
+use std::{
+    rc::{self, Rc},
+    sync::{self, Arc},
+};
 
 pub trait GetService<'service, Service> {
     fn get_service(&'service self) -> Service;
@@ -41,5 +44,30 @@ where
 {
     fn get_service(&'s self) -> S {
         self.arc_get_service()
+    }
+}
+
+pub trait RcWeakGetService<'service, Service> {
+    fn rc_weak_get_service(this: &'service rc::Weak<Self>) -> Service;
+}
+
+impl<'s, M: ?Sized, S> GetService<'s, S> for rc::Weak<M>
+where
+    M: RcWeakGetService<'s, S>,
+{
+    fn get_service(&'s self) -> S {
+        M::rc_weak_get_service(self)
+    }
+}
+
+pub trait ArcWeakGetService<'service, Service> {
+    fn arc_weak_get_service(this: &'service sync::Weak<Self>) -> Service;
+}
+impl<'s, M: ?Sized, S> GetService<'s, S> for sync::Weak<M>
+where
+    M: ArcWeakGetService<'s, S>,
+{
+    fn get_service(&'s self) -> S {
+        M::arc_weak_get_service(self)
     }
 }

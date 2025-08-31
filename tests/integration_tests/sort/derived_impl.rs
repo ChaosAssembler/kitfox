@@ -4,7 +4,7 @@ use kitfox::{GetService, HostDefault, NewWithHost};
 
 use super::{Comparer, Sorter};
 
-#[derive(Default, GetService)]
+#[derive(NewWithHost, GetService)]
 #[services(Comparer)]
 struct DescendingComparer;
 impl Comparer for DescendingComparer {
