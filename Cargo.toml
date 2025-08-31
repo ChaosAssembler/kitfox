@@ -7,8 +7,23 @@ edition = "2024"
 level = "warn"
 priority = -1
 
+[lints.clippy]
+allow_attributes = "warn"
+
 [dependencies]
 kitfox-derive.path = "kitfox-derive"
+
+[features]
+likely_unlikely = []
+core_intrinsics = []
+dropck_eyepatch = []
+alloc_layout_extra = []
+layout_for_ptr = []
+negative_impls = []
+with_negative_coherence = []
+lazy_type_alias = []
+get_mut_unchecked = []
+arc_is_unique = []
 
 [workspace]
 members = [".", "kitfox-derive"]

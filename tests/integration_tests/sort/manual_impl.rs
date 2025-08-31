@@ -6,6 +6,11 @@ use super::{Comparer, Sorter};
 
 #[derive(Default)]
 struct AscendingComparer;
+impl<'h, Host> NewWithHost<'h, Host> for AscendingComparer {
+    fn new_with_host(_host: &'h Host) -> Self {
+        Self
+    }
+}
 impl Comparer for AscendingComparer {
     fn compare(&self, this: usize, other: usize) -> cmp::Ordering {
         this.cmp(&other)
