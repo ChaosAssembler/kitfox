@@ -45,8 +45,12 @@ jobs:
         key: ${{ runner.os }}-cargo-${{ matrix.type }}-${{ hashFiles('**/Cargo.lock') }}
 
     - if: ${{ matrix.type == 'clippy' }}
+      name: Install Clippy
+      run: rustup +nightly component add clippy
+
+    - if: ${{ matrix.type == 'clippy' }}
       uses: taiki-e/install-action@cargo-hack
-    
+
     - if: ${{ matrix.type == 'clippy' }}
       name: Cargo Hack Check
       run:
