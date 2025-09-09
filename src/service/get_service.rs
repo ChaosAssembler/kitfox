@@ -50,7 +50,6 @@ where
 pub trait RcWeakGetService<'service, Service> {
     fn rc_weak_get_service(this: &'service rc::Weak<Self>) -> Service;
 }
-
 impl<'s, M: ?Sized, S> GetService<'s, S> for rc::Weak<M>
 where
     M: RcWeakGetService<'s, S>,

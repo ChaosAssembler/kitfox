@@ -10,6 +10,7 @@ env:
   CARGO_TERM_COLOR: always
   SCCACHE_GHA_ENABLED: "true"
   RUSTC_WRAPPER: "sccache"
+  CARGO_INCREMENTAL: 0
 
 jobs:
   test:
@@ -20,19 +21,17 @@ jobs:
     strategy:
       matrix:
         include:
-          - type: [clippy, test]
+          - type:
+            - clippy
+            - test
+            - test-nightly
+
     steps:
     - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
     - name: Run sccache-cache
       uses: mozilla-actions/sccache-action@7d986dd989559c6ecdb630a3fd2557667be217ad # v0.0.9
 
-    - name: Generate Lockfile with minimal Dependency Versions
-      run: cargo +nightly update -Zdirect-minimal-versions
-    
-    - if: ${{ matrix.type == 'clippy' }}
-      uses: taiki-e/install-action@cargo-hack
-    
     - name: Rust/Cargo Cache
       uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
       with:
@@ -41,21 +40,34 @@ jobs:
           ~/.cargo/registry/index/
           ~/.cargo/registry/cache/
           ~/.cargo/git/db/
-          target/
-        key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+        key: ${{ runner.os }}-cargo-${{ matrix.type }}-${{ hashFiles('**/Cargo.lock') }}
+
+    - name: Generate Lockfile with minimal Dependency Versions
+      run: cargo +nightly update -Zdirect-minimal-versions
+
+    - if: ${{ matrix.type == 'clippy' }}
+      uses: taiki-e/install-action@cargo-hack
     
     - if: ${{ matrix.type == 'clippy' }}
       name: Cargo Hack Check
       run:
-        cargo +nightly hack clippy
+        cargo +nightly hack clippy --locked
             --bins --examples --tests --benches --workspace
             --feature-powerset --optional-deps
             -- -Dwarnings
 
     - if: ${{ matrix.type == 'test' }}
       name: Cargo Build
-      run: cargo +nightly build --tests --all-features
+      run: cargo build --locked --tests
     
     - if: ${{ matrix.type == 'test' }}
+      name: Cargo Test
+      run: cargo test --frozen
+
+    - if: ${{ matrix.type == 'test-nightly' }}
+      name: Cargo Build
+      run: cargo +nightly build --locked --tests --all-features
+    
+    - if: ${{ matrix.type == 'test-nightly' }}
       name: Cargo Test
       run: cargo +nightly test --frozen --all-features

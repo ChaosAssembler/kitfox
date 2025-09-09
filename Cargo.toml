@@ -14,16 +14,10 @@ allow_attributes = "warn"
 kitfox-derive.path = "kitfox-derive"
 
 [features]
-likely_unlikely = []
-core_intrinsics = []
-dropck_eyepatch = []
-alloc_layout_extra = []
-layout_for_ptr = []
-negative_impls = []
-with_negative_coherence = []
+negative_impls = ["kitfox-derive/negative_impls"]
+with_negative_coherence = ["kitfox-derive/with_negative_coherence"]
 lazy_type_alias = []
 get_mut_unchecked = []
-arc_is_unique = []
 
 [workspace]
 members = [".", "kitfox-derive"]

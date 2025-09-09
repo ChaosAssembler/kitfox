@@ -30,10 +30,14 @@ impl<T> PreRc<T> {
         let raw = Weak::into_raw(self.weak);
         let raw_uninit = raw as *const MaybeUninit<T>;
 
+        #[cfg_attr(not(feature = "get_mut_unchecked"), expect(unused_mut))]
         let mut phantom_uninit_rc = ManuallyDrop::new(unsafe { Rc::from_raw(raw_uninit) });
 
         unsafe {
+            #[cfg(feature = "get_mut_unchecked")]
             Rc::get_mut_unchecked(&mut phantom_uninit_rc).write(value);
+            #[cfg(not(feature = "get_mut_unchecked"))]
+            (Rc::as_ptr(&phantom_uninit_rc) as *mut T).write(value);
         }
         let uninit_rc = (*phantom_uninit_rc).clone();
 
