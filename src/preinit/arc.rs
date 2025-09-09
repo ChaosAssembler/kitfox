@@ -33,10 +33,14 @@ impl<T> PreArc<T> {
         let raw = Weak::into_raw(self.weak);
         let raw_uninit = raw as *const MaybeUninit<T>;
 
+        #[cfg_attr(not(feature = "get_mut_unchecked"), expect(unused_mut))]
         let mut phantom_uninit_arc = ManuallyDrop::new(unsafe { Arc::from_raw(raw_uninit) });
 
         unsafe {
+            #[cfg(feature = "get_mut_unchecked")]
             Arc::get_mut_unchecked(&mut phantom_uninit_arc).write(value);
+            #[cfg(not(feature = "get_mut_unchecked"))]
+            (Arc::as_ptr(&phantom_uninit_arc) as *mut T).write(value);
         }
         fence(Release);
         let uninit_arc = (*phantom_uninit_arc).clone();
