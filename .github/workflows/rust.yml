@@ -43,7 +43,7 @@ jobs:
           ~/.cargo/registry/cache/
           ~/.cargo/git/db/
         key: ${{ runner.os }}-cargo-${{ matrix.type }}-${{ hashFiles('**/Cargo.lock') }}
-        fallback-keys:
+        restore-keys: |
           ${{ runner.os }}-cargo-${{ matrix.type }}
           ${{ runner.os }}-cargo
 
