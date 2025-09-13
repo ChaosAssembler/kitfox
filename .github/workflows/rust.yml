@@ -30,6 +30,10 @@ jobs:
 
     - name: Run sccache-cache
       uses: mozilla-actions/sccache-action@7d986dd989559c6ecdb630a3fd2557667be217ad # v0.0.9
+    
+    - uses: jdx/mise-action@v3.0.0
+      with:
+        experimental: true
 
     - name: Generate Lockfile with minimal Dependency Versions
       run: cargo +nightly update -Zdirect-minimal-versions
@@ -50,9 +54,6 @@ jobs:
     - if: ${{ matrix.type == 'clippy' }}
       name: Install Clippy
       run: rustup +nightly component add clippy
-
-    - if: ${{ matrix.type == 'clippy' }}
-      uses: taiki-e/install-action@cargo-hack
 
     - if: ${{ matrix.type == 'clippy' }}
       name: Cargo Hack Check
