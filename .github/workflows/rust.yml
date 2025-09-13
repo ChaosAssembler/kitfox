@@ -31,7 +31,7 @@ jobs:
     - name: Run sccache-cache
       uses: mozilla-actions/sccache-action@7d986dd989559c6ecdb630a3fd2557667be217ad # v0.0.9
     
-    - uses: jdx/mise-action@665d82088236dd987b2af6165be29d21e2e11184 # v3.0.0
+    - uses: jdx/mise-action@5ac50f778e26fac95da98d50503682459e86d566 # v3.2.0
       with:
         experimental: true
 
