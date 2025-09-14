@@ -6,6 +6,8 @@ use std::{
     sync::{self, Arc},
 };
 
+pub use kitfox_derive::service;
+
 pub use get_service::*;
 pub use get_service_with_host::*;
 

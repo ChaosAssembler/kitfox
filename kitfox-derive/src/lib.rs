@@ -219,6 +219,58 @@ pub fn derive_host_default_impl(token_stream: TokenStream) -> TokenStream {
     .into()
 }
 
+#[proc_macro_attribute]
+pub fn service(args: TokenStream, token_stream: TokenStream) -> TokenStream {
+    if !args.is_empty() {
+        return syn::Error::new_spanned(
+            proc_macro2::TokenStream::from(args),
+            "The service attribute does not expect any arguments.",
+        )
+        .into_compile_error()
+        .into();
+    }
+
+    let trait_item = parse_macro_input!(token_stream as syn::ItemTrait);
+    let trait_ident = &trait_item.ident;
+
+    let feature_compat_impls = if cfg!(all(
+        feature = "negative_impls",
+        feature = "with_negative_coherence"
+    )) {
+        quote!(/* Everything is auto-implemented  */)
+    } else {
+        quote!(
+            impl<'s> ::kitfox::RcGetService<'s, ::std::rc::Rc<Self>> for dyn #trait_ident {
+                fn rc_get_service(self: &'s ::std::rc::Rc<Self>) -> ::std::rc::Rc<Self> {
+                    self.clone()
+                }
+            }
+            impl<'s> ::kitfox::ArcGetService<'s, ::std::sync::Arc<Self>> for dyn #trait_ident {
+                fn arc_get_service(self: &'s ::std::sync::Arc<Self>) -> ::std::sync::Arc<Self> {
+                    self.clone()
+                }
+            }
+            impl<'s> ::kitfox::RcGetService<'s, ::std::rc::Weak<Self>> for dyn #trait_ident {
+                fn rc_get_service(self: &'s ::std::rc::Rc<Self>) -> ::std::rc::Weak<Self> {
+                    ::std::rc::Rc::downgrade(self)
+                }
+            }
+            impl<'s> ::kitfox::ArcGetService<'s, ::std::sync::Weak<Self>> for dyn #trait_ident {
+                fn arc_get_service(self: &'s ::std::sync::Arc<Self>) -> ::std::sync::Weak<Self> {
+                    ::std::sync::Arc::downgrade(self)
+                }
+            }
+        )
+    };
+
+    quote!(
+        #trait_item
+        impl ::kitfox::Service for dyn #trait_ident {}
+        #feature_compat_impls
+    )
+    .into()
+}
+
 #[proc_macro_derive(GetService, attributes(services))]
 pub fn derive_get_service_impl(token_stream: TokenStream) -> TokenStream {
     let struct_item = parse_macro_input!(token_stream as syn::ItemStruct);
