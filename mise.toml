@@ -3,4 +3,4 @@ experimental = true
 lockfile = true
 
 [tools]
-"ubi:taiki-e/cargo-hack" = "0.6.37"
+"ubi:taiki-e/cargo-hack" = "latest"
