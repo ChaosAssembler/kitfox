@@ -18,6 +18,7 @@ negative_impls = ["kitfox-derive/negative_impls"]
 with_negative_coherence = ["kitfox-derive/with_negative_coherence"]
 lazy_type_alias = []
 get_mut_unchecked = []
+non_lifetime_binders = []
 
 [workspace]
 members = [".", "kitfox-derive"]
