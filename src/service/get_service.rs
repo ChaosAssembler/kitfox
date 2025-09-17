@@ -3,6 +3,8 @@ use std::{
     sync::{self, Arc},
 };
 
+pub use kitfox_derive::GetService;
+
 pub trait GetService<'service, Service> {
     fn get_service(&'service self) -> Service;
 }

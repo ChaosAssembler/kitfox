@@ -8,13 +8,13 @@
 #![cfg_attr(feature = "get_mut_unchecked", feature(get_mut_unchecked))]
 #![cfg_attr(feature = "non_lifetime_binders", feature(non_lifetime_binders))]
 
-pub use kitfox_derive::{GetService, HostDefault, NewWithHost};
-
+pub use host::*;
 pub use module::*;
 pub use opt_init::*;
 pub use preinit::*;
 pub use service::*;
 
+mod host;
 mod module;
 mod opt_init;
 mod preinit;

@@ -78,7 +78,7 @@ fn gen_service_member_map(
         .collect()
 }
 
-#[proc_macro_derive(HostDefault, attributes(deferred))]
+#[proc_macro_derive(HostDefault, attributes(services, deferred))]
 pub fn derive_host_default_impl(token_stream: TokenStream) -> TokenStream {
     let struct_item = parse_macro_input!(token_stream as syn::ItemStruct);
     let struct_ident = &struct_item.ident;
@@ -101,7 +101,7 @@ pub fn derive_host_default_impl(token_stream: TokenStream) -> TokenStream {
                 .any(|attr| attr.path().is_ident("deferred")),
         });
 
-    let build_member_init_stmts = fields.clone().map(|field| -> syn::Stmt {
+    let build_member_init_stmts:Vec<_> = fields.clone().map(|field| -> syn::Stmt {
         let member = &field.member;
         let field_ty = &field.syn_field.ty;
         if field.deferred_init {
@@ -124,7 +124,7 @@ pub fn derive_host_default_impl(token_stream: TokenStream) -> TokenStream {
                     });
             )
         }
-    });
+    }).collect();
     let build_member_unwrap_unchecked = fields.clone().map(|field| -> syn::Expr {
         let member = &field.member;
         if field.deferred_init {
@@ -142,6 +142,10 @@ pub fn derive_host_default_impl(token_stream: TokenStream) -> TokenStream {
         }
     });
 
+    let struct_services_attrs = struct_item
+        .attrs
+        .iter()
+        .filter(|attr| attr.path().is_ident("services"));
     let field_services_attrs = struct_item.fields.iter().map(|field| {
         field
             .attrs
@@ -159,48 +163,115 @@ pub fn derive_host_default_impl(token_stream: TokenStream) -> TokenStream {
         }
     });
 
-    let (build_host_struct_item, self_host_expr): (syn::ItemStruct, syn::Expr) =
+    let gen_build_host_struct = |pre_rfcnt_typath: Option<syn::Path>| -> syn::ItemStruct {
+        let field_services_attrs = field_services_attrs.clone();
+        let build_host_field_types = build_host_field_types.clone();
+        let struct_services_attrs = struct_services_attrs.clone();
         match &struct_item.fields {
             syn::Fields::Named(fields) => {
                 let field_idents = fields
                     .named
                     .iter()
                     .map(|field| field.ident.as_ref().unwrap());
-                let field_idents_clone = field_idents.clone();
-                (
-                    parse_quote!(
-                        struct BuildHost {
-                            #(
-                                #(#field_services_attrs)*
-                                #field_idents: ::std::cell::OnceCell<#build_host_field_types>,
-                            )*
-                        }
-                    ),
-                    parse_quote!(
-                        Self {
-                            #(#field_idents_clone: #build_member_unwrap_unchecked,)*
-                        }
-                    ),
+
+                let host_placeholder = match pre_rfcnt_typath {
+                    Some(pre_rfcnt_typath) => {
+                        quote!(
+                            #(#struct_services_attrs)*
+                            __kitfox_host: #pre_rfcnt_typath<#struct_ident>,
+                        )
+                    }
+                    None => quote!(),
+                };
+
+                parse_quote!(
+                    struct BuildHost {
+                        #host_placeholder
+                        #(
+                            #(#field_services_attrs)*
+                            #field_idents: ::std::cell::OnceCell<#build_host_field_types>,
+                        )*
+                    }
                 )
             }
-            syn::Fields::Unnamed(_) => (
+            syn::Fields::Unnamed(_) => {
+                let host_placeholder = match pre_rfcnt_typath {
+                    Some(pre_rfcnt_typath) => {
+                        quote!(
+                            #(#struct_services_attrs)*
+                            #pre_rfcnt_typath<#struct_ident>,
+                        )
+                    }
+                    None => quote!(),
+                };
                 parse_quote!(
                     struct BuildHost(
-                        #(#(#field_services_attrs)*
-                        ::std::cell::OnceCell<#build_host_field_types>),*
+                        #(
+                            #(#field_services_attrs)*
+                            ::std::cell::OnceCell<#build_host_field_types>,
+                        )*
+                        #host_placeholder
                     );
-                ),
-                parse_quote!(
-                    Self(#(#build_member_unwrap_unchecked),*)
-                ),
-            ),
-            syn::Fields::Unit => (
-                parse_quote!(
+                )
+            }
+            syn::Fields::Unit => match pre_rfcnt_typath {
+                Some(pre_rfcnt_typath) => {
+                    parse_quote!(
+                        struct BuildHost(
+                            #(#struct_services_attrs)*
+                            #pre_rfcnt_typath<#struct_ident>,
+                        );
+                    )
+                }
+                None => parse_quote!(
                     struct BuildHost;
                 ),
-                parse_quote!(Self),
-            ),
-        };
+            },
+        }
+    };
+
+    let build_host_struct_item = gen_build_host_struct(None);
+    let rc_build_host_struct_item = gen_build_host_struct(Some(parse_quote!(::kitfox::PreRc)));
+    let arc_build_host_struct_item = gen_build_host_struct(Some(parse_quote!(::kitfox::PreArc)));
+
+    let self_host_expr: syn::Expr = match &struct_item.fields {
+        syn::Fields::Named(fields) => {
+            let field_idents = fields
+                .named
+                .iter()
+                .map(|field| field.ident.as_ref().unwrap());
+            let field_idents_clone = field_idents.clone();
+            parse_quote!(
+                Self {
+                    #(#field_idents_clone: #build_member_unwrap_unchecked,)*
+                }
+            )
+        }
+        syn::Fields::Unnamed(_) => {
+            parse_quote!(
+                Self(#(#build_member_unwrap_unchecked),*)
+            )
+        }
+        syn::Fields::Unit => parse_quote!(Self),
+    };
+    let fncnt_self_host_expr: syn::Expr = match &struct_item.fields {
+        syn::Fields::Named(_) => {
+            parse_quote!(
+                build_host.__kitfox_host.initialize(#self_host_expr)
+            )
+        }
+        syn::Fields::Unnamed(fields) => {
+            let host_field_idx = fields.unnamed.len();
+            parse_quote!(
+                build_host.#host_field_idx.initialize(#self_host_expr)
+            )
+        }
+        syn::Fields::Unit => {
+            parse_quote!(
+                build_host.0.initialize(#self_host_expr)
+            )
+        }
+    };
 
     quote!(
         impl ::std::default::Default for #struct_ident {
@@ -213,6 +284,28 @@ pub fn derive_host_default_impl(token_stream: TokenStream) -> TokenStream {
                 #(#build_member_init_stmts)*
 
                 #self_host_expr
+            }
+        }
+        impl ::kitfox::HostDefault for #struct_ident {
+            fn default_rc() -> ::std::rc::Rc<Self> {
+                #[derive(::std::default::Default, ::kitfox::GetService)]
+                #rc_build_host_struct_item
+
+                let mut build_host = BuildHost::default();
+
+                #(#build_member_init_stmts)*
+
+                #fncnt_self_host_expr
+            }
+            fn default_arc() -> ::std::sync::Arc<Self> {
+                #[derive(::std::default::Default, ::kitfox::GetService)]
+                #arc_build_host_struct_item
+
+                let mut build_host = BuildHost::default();
+
+                #(#build_member_init_stmts)*
+
+                #fncnt_self_host_expr
             }
         }
     )

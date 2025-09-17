@@ -4,6 +4,8 @@ use std::{
     sync::{Arc, OnceLock},
 };
 
+pub use kitfox_derive::NewWithHost;
+
 pub trait NewWithHost<'h, Host: ?Sized> {
     fn new_with_host(host: &'h Host) -> Self;
 }
