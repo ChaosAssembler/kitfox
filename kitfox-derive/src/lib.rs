@@ -1,10 +1,11 @@
 use std::{borrow::Cow, collections::HashMap};
 
 use proc_macro::TokenStream;
-use quote::quote;
+use proc_macro2::Span;
+use quote::quote_spanned;
 use syn::{
     parse::{Parse, ParseStream},
-    parse_macro_input, parse_quote,
+    parse_macro_input, parse_quote_spanned,
     punctuated::Punctuated,
 };
 
@@ -80,6 +81,8 @@ fn gen_service_member_map(
 
 #[proc_macro_derive(HostDefault, attributes(services, deferred))]
 pub fn derive_host_default_impl(token_stream: TokenStream) -> TokenStream {
+    let span = Span::mixed_site();
+
     let struct_item = parse_macro_input!(token_stream as syn::ItemStruct);
     let struct_ident = &struct_item.ident;
 
@@ -105,7 +108,7 @@ pub fn derive_host_default_impl(token_stream: TokenStream) -> TokenStream {
         let member = &field.member;
         let field_ty = &field.syn_field.ty;
         if field.deferred_init {
-            parse_quote!(
+            parse_quote_spanned!(span =>
                 build_host.#member = ::std::cell::OnceCell::from(::kitfox::OptInitDefault::Init(
                     build_host
                         .#member
@@ -117,7 +120,7 @@ pub fn derive_host_default_impl(token_stream: TokenStream) -> TokenStream {
                 ));
             )
         } else {
-            parse_quote!(
+            parse_quote_spanned!(span =>
                 build_host.#member
                     .get_or_init(|| {
                         <#field_ty as ::kitfox::NewWithHost<BuildHost>>::new_with_host(&build_host)
@@ -128,7 +131,7 @@ pub fn derive_host_default_impl(token_stream: TokenStream) -> TokenStream {
     let build_member_unwrap_unchecked = fields.clone().map(|field| -> syn::Expr {
         let member = &field.member;
         if field.deferred_init {
-            parse_quote!(
+            parse_quote_spanned!(span =>
                 unsafe{
                     build_host.#member
                         .into_inner().unwrap_unchecked()
@@ -136,7 +139,7 @@ pub fn derive_host_default_impl(token_stream: TokenStream) -> TokenStream {
                 }
             )
         } else {
-            parse_quote!(
+            parse_quote_spanned!(span =>
                 unsafe { build_host.#member.into_inner().unwrap_unchecked() }
             )
         }
@@ -157,7 +160,7 @@ pub fn derive_host_default_impl(token_stream: TokenStream) -> TokenStream {
     let build_host_field_types = fields.map(|field| {
         if field.deferred_init {
             let field_type = &field.syn_field.ty;
-            Cow::Owned(parse_quote!(::kitfox::OptInitDefault<#field_type>))
+            Cow::Owned(parse_quote_spanned!(span => ::kitfox::OptInitDefault<#field_type>))
         } else {
             Cow::Borrowed(&field.syn_field.ty)
         }
@@ -176,15 +179,15 @@ pub fn derive_host_default_impl(token_stream: TokenStream) -> TokenStream {
 
                 let host_placeholder = match pre_rfcnt_typath {
                     Some(pre_rfcnt_typath) => {
-                        quote!(
+                        quote_spanned!(span =>
                             #(#struct_services_attrs)*
                             __kitfox_host: #pre_rfcnt_typath<#struct_ident>,
                         )
                     }
-                    None => quote!(),
+                    None => quote_spanned!(span =>),
                 };
 
-                parse_quote!(
+                parse_quote_spanned!(span =>
                     struct BuildHost {
                         #host_placeholder
                         #(
@@ -197,14 +200,14 @@ pub fn derive_host_default_impl(token_stream: TokenStream) -> TokenStream {
             syn::Fields::Unnamed(_) => {
                 let host_placeholder = match pre_rfcnt_typath {
                     Some(pre_rfcnt_typath) => {
-                        quote!(
+                        quote_spanned!(span =>
                             #(#struct_services_attrs)*
                             #pre_rfcnt_typath<#struct_ident>,
                         )
                     }
-                    None => quote!(),
+                    None => quote_spanned!(span =>),
                 };
-                parse_quote!(
+                parse_quote_spanned!(span =>
                     struct BuildHost(
                         #(
                             #(#field_services_attrs)*
@@ -216,14 +219,14 @@ pub fn derive_host_default_impl(token_stream: TokenStream) -> TokenStream {
             }
             syn::Fields::Unit => match pre_rfcnt_typath {
                 Some(pre_rfcnt_typath) => {
-                    parse_quote!(
+                    parse_quote_spanned!(span =>
                         struct BuildHost(
                             #(#struct_services_attrs)*
                             #pre_rfcnt_typath<#struct_ident>,
                         );
                     )
                 }
-                None => parse_quote!(
+                None => parse_quote_spanned!(span =>
                     struct BuildHost;
                 ),
             },
@@ -231,8 +234,10 @@ pub fn derive_host_default_impl(token_stream: TokenStream) -> TokenStream {
     };
 
     let build_host_struct_item = gen_build_host_struct(None);
-    let rc_build_host_struct_item = gen_build_host_struct(Some(parse_quote!(::kitfox::PreRc)));
-    let arc_build_host_struct_item = gen_build_host_struct(Some(parse_quote!(::kitfox::PreArc)));
+    let rc_build_host_struct_item =
+        gen_build_host_struct(Some(parse_quote_spanned!(span =>::kitfox::PreRc)));
+    let arc_build_host_struct_item =
+        gen_build_host_struct(Some(parse_quote_spanned!(span =>::kitfox::PreArc)));
 
     let self_host_expr: syn::Expr = match &struct_item.fields {
         syn::Fields::Named(fields) => {
@@ -241,39 +246,39 @@ pub fn derive_host_default_impl(token_stream: TokenStream) -> TokenStream {
                 .iter()
                 .map(|field| field.ident.as_ref().unwrap());
             let field_idents_clone = field_idents.clone();
-            parse_quote!(
+            parse_quote_spanned!(span =>
                 Self {
                     #(#field_idents_clone: #build_member_unwrap_unchecked,)*
                 }
             )
         }
         syn::Fields::Unnamed(_) => {
-            parse_quote!(
+            parse_quote_spanned!(span =>
                 Self(#(#build_member_unwrap_unchecked),*)
             )
         }
-        syn::Fields::Unit => parse_quote!(Self),
+        syn::Fields::Unit => parse_quote_spanned!(span => Self),
     };
     let fncnt_self_host_expr: syn::Expr = match &struct_item.fields {
         syn::Fields::Named(_) => {
-            parse_quote!(
+            parse_quote_spanned!(span =>
                 build_host.__kitfox_host.initialize(#self_host_expr)
             )
         }
         syn::Fields::Unnamed(fields) => {
             let host_field_idx = fields.unnamed.len();
-            parse_quote!(
+            parse_quote_spanned!(span =>
                 build_host.#host_field_idx.initialize(#self_host_expr)
             )
         }
         syn::Fields::Unit => {
-            parse_quote!(
+            parse_quote_spanned!(span =>
                 build_host.0.initialize(#self_host_expr)
             )
         }
     };
 
-    quote!(
+    quote_spanned!(span =>
         impl ::std::default::Default for #struct_ident {
             fn default() -> Self {
                 #[derive(::std::default::Default, ::kitfox::GetService)]
@@ -314,6 +319,8 @@ pub fn derive_host_default_impl(token_stream: TokenStream) -> TokenStream {
 
 #[proc_macro_attribute]
 pub fn service(args: TokenStream, token_stream: TokenStream) -> TokenStream {
+    let span = Span::mixed_site();
+
     if !args.is_empty() {
         return syn::Error::new_spanned(
             proc_macro2::TokenStream::from(args),
@@ -323,16 +330,16 @@ pub fn service(args: TokenStream, token_stream: TokenStream) -> TokenStream {
         .into();
     }
 
-    let trait_item = parse_macro_input!(token_stream as syn::ItemTrait);
+    let trait_item = syn::parse_macro_input!(token_stream as syn::ItemTrait);
     let trait_ident = &trait_item.ident;
 
     let feature_compat_impls = if cfg!(all(
         feature = "negative_impls",
         feature = "with_negative_coherence"
     )) {
-        quote!(/* Everything is auto-implemented  */)
+        quote_spanned!(span => /* Everything is auto-implemented  */)
     } else {
-        quote!(
+        quote_spanned!(span =>
             impl<'s> ::kitfox::RcGetService<'s, ::std::rc::Rc<Self>> for dyn #trait_ident {
                 fn rc_get_service(self: &'s ::std::rc::Rc<Self>) -> ::std::rc::Rc<Self> {
                     self.clone()
@@ -356,7 +363,7 @@ pub fn service(args: TokenStream, token_stream: TokenStream) -> TokenStream {
         )
     };
 
-    quote!(
+    quote_spanned!(span =>
         #trait_item
         impl ::kitfox::Service for dyn #trait_ident {}
         #feature_compat_impls
@@ -366,7 +373,9 @@ pub fn service(args: TokenStream, token_stream: TokenStream) -> TokenStream {
 
 #[proc_macro_derive(GetService, attributes(services))]
 pub fn derive_get_service_impl(token_stream: TokenStream) -> TokenStream {
-    let struct_item = parse_macro_input!(token_stream as syn::ItemStruct);
+    let span = Span::mixed_site();
+
+    let struct_item = syn::parse_macro_input!(token_stream as syn::ItemStruct);
     let struct_ident = &struct_item.ident;
 
     let service_paths: Vec<syn::Path> = proc_try!(
@@ -408,12 +417,12 @@ pub fn derive_get_service_impl(token_stream: TokenStream) -> TokenStream {
         feature = "negative_impls",
         feature = "with_negative_coherence"
     )) {
-        quote!(/* GetServiceWithHost is auto implemented*/)
+        quote_spanned!(span => /* GetServiceWithHost is auto implemented*/)
     } else {
         let comp_services = comp_services.clone();
         let comp_service_member_types = comp_service_member_types.clone();
         let comp_service_members = comp_service_members.clone();
-        quote!(
+        quote_spanned!(span =>
             #(
                 impl<'s, 'h, Host: ?Sized>
                     ::kitfox::GetServiceWithHost<'s, 'h, &'s dyn #service_paths, Host>
@@ -543,7 +552,7 @@ pub fn derive_get_service_impl(token_stream: TokenStream) -> TokenStream {
         )
     };
 
-    quote!(
+    quote_spanned!(span =>
         #(
             impl<'s> ::kitfox::GetService<'s, &'s dyn #service_paths> for #struct_ident {
                 fn get_service(&'s self) -> &'s dyn #service_paths {
@@ -656,6 +665,8 @@ pub fn derive_get_service_impl(token_stream: TokenStream) -> TokenStream {
 
 #[proc_macro_derive(NewWithHost, attributes(default))]
 pub fn derive_new_with_host_impl(token_stream: TokenStream) -> TokenStream {
+    let span = Span::mixed_site();
+
     let struct_item = parse_macro_input!(token_stream as syn::ItemStruct);
     let struct_ident = &struct_item.ident;
 
@@ -680,9 +691,9 @@ pub fn derive_new_with_host_impl(token_stream: TokenStream) -> TokenStream {
     let get_service_exprs = fields.clone().map(|field| {
         let field_type = &field.syn_field.ty;
         if field.default_init {
-            quote!(<#field_type as ::std::default::Default>::default())
+            quote_spanned!(span => <#field_type as ::std::default::Default>::default())
         } else {
-            quote!(<Host as ::kitfox::GetService<#field_type>>::get_service(host))
+            quote_spanned!(span => <Host as ::kitfox::GetService<#field_type>>::get_service(host))
         }
     });
 
@@ -693,7 +704,7 @@ pub fn derive_new_with_host_impl(token_stream: TokenStream) -> TokenStream {
                 .iter()
                 .map(|field| field.ident.as_ref().unwrap());
 
-            syn::parse_quote!(
+            parse_quote_spanned!(span =>
                 Self {
                     #(
                         #field_idents: #get_service_exprs,
@@ -702,16 +713,16 @@ pub fn derive_new_with_host_impl(token_stream: TokenStream) -> TokenStream {
             )
         }
         syn::Fields::Unnamed(_) => {
-            syn::parse_quote!(
+            parse_quote_spanned!(span =>
                 Self ( #(#get_service_exprs),* )
             )
         }
         syn::Fields::Unit => {
-            syn::parse_quote!(Self)
+            parse_quote_spanned!(span =>Self)
         }
     };
 
-    quote!(
+    quote_spanned!(span =>
         impl<'h, Host> ::kitfox::NewWithHost<'h, Host> for #struct_ident
         where #(
             Host:
