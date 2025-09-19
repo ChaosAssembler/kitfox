@@ -340,23 +340,23 @@ pub fn service(args: TokenStream, token_stream: TokenStream) -> TokenStream {
         quote_spanned!(span => /* Everything is auto-implemented  */)
     } else {
         quote_spanned!(span =>
-            impl<'s> ::kitfox::RcGetService<'s, ::std::rc::Rc<Self>> for dyn #trait_ident {
-                fn rc_get_service(self: &'s ::std::rc::Rc<Self>) -> ::std::rc::Rc<Self> {
+            impl<'__kitfox_s> ::kitfox::RcGetService<'__kitfox_s, ::std::rc::Rc<Self>> for dyn #trait_ident {
+                fn rc_get_service(self: &'__kitfox_s ::std::rc::Rc<Self>) -> ::std::rc::Rc<Self> {
                     self.clone()
                 }
             }
-            impl<'s> ::kitfox::ArcGetService<'s, ::std::sync::Arc<Self>> for dyn #trait_ident {
-                fn arc_get_service(self: &'s ::std::sync::Arc<Self>) -> ::std::sync::Arc<Self> {
+            impl<'__kitfox_s> ::kitfox::ArcGetService<'__kitfox_s, ::std::sync::Arc<Self>> for dyn #trait_ident {
+                fn arc_get_service(self: &'__kitfox_s ::std::sync::Arc<Self>) -> ::std::sync::Arc<Self> {
                     self.clone()
                 }
             }
-            impl<'s> ::kitfox::RcGetService<'s, ::std::rc::Weak<Self>> for dyn #trait_ident {
-                fn rc_get_service(self: &'s ::std::rc::Rc<Self>) -> ::std::rc::Weak<Self> {
+            impl<'__kitfox_s> ::kitfox::RcGetService<'__kitfox_s, ::std::rc::Weak<Self>> for dyn #trait_ident {
+                fn rc_get_service(self: &'__kitfox_s ::std::rc::Rc<Self>) -> ::std::rc::Weak<Self> {
                     ::std::rc::Rc::downgrade(self)
                 }
             }
-            impl<'s> ::kitfox::ArcGetService<'s, ::std::sync::Weak<Self>> for dyn #trait_ident {
-                fn arc_get_service(self: &'s ::std::sync::Arc<Self>) -> ::std::sync::Weak<Self> {
+            impl<'__kitfox_s> ::kitfox::ArcGetService<'__kitfox_s, ::std::sync::Weak<Self>> for dyn #trait_ident {
+                fn arc_get_service(self: &'__kitfox_s ::std::sync::Arc<Self>) -> ::std::sync::Weak<Self> {
                     ::std::sync::Arc::downgrade(self)
                 }
             }
@@ -424,125 +424,190 @@ pub fn derive_get_service_impl(token_stream: TokenStream) -> TokenStream {
         let comp_service_members = comp_service_members.clone();
         quote_spanned!(span =>
             #(
-                impl<'s, 'h, Host: ?Sized>
-                    ::kitfox::GetServiceWithHost<'s, 'h, &'s dyn #service_paths, Host>
+                impl<'__kitfox_s, '__kitfox_h, __KITFOX_H: ?Sized>
+                    ::kitfox::GetServiceWithHost<
+                        '__kitfox_s, '__kitfox_h,
+                        &'__kitfox_s dyn #service_paths, __KITFOX_H
+                    >
                 for #struct_ident {
-                    fn get_service_with_host(&'s self, _host: &'h Host) -> &'s dyn #service_paths {
+                    fn get_service_with_host(
+                        &'__kitfox_s self,
+                        _host: &'__kitfox_h __KITFOX_H
+                    ) -> &'__kitfox_s dyn #service_paths {
                         self as _
                     }
                 }
-                impl<'s, 'h, H: ?Sized> ::kitfox::RcGetServiceWithHost<'s, 'h, &'s dyn #service_paths, H> for #struct_ident {
-                    fn rc_get_service_with_host(self: &'s ::std::rc::Rc<Self>, host: &'h H) -> &'s dyn #service_paths {
+                impl<'__kitfox_s, '__kitfox_h, __KITFOX_H: ?Sized>
+                    ::kitfox::RcGetServiceWithHost<
+                        '__kitfox_s, '__kitfox_h,
+                        &'__kitfox_s dyn #service_paths, __KITFOX_H
+                    >
+                for #struct_ident {
+                    fn rc_get_service_with_host(
+                        self: &'__kitfox_s ::std::rc::Rc<Self>,
+                        host: &'__kitfox_h __KITFOX_H
+                    ) -> &'__kitfox_s dyn #service_paths {
                         &**self as _
                     }
                 }
-                impl<'s, 'h, H: ?Sized> ::kitfox::RcGetServiceWithHost<'s, 'h, ::std::rc::Rc<dyn #service_paths>, H> for #struct_ident {
-                    fn rc_get_service_with_host(self: &'s ::std::rc::Rc<Self>, host: &'h H) -> ::std::rc::Rc<dyn #service_paths> {
+                impl<'__kitfox_s, '__kitfox_h, __KITFOX_H: ?Sized>
+                    ::kitfox::RcGetServiceWithHost<
+                        '__kitfox_s, '__kitfox_h,
+                        ::std::rc::Rc<dyn #service_paths>, __KITFOX_H
+                    >
+                for #struct_ident {
+                    fn rc_get_service_with_host(
+                        self: &'__kitfox_s ::std::rc::Rc<Self>,
+                        host: &'__kitfox_h __KITFOX_H
+                    ) -> ::std::rc::Rc<dyn #service_paths> {
                         self.clone() as _
                     }
                 }
-                impl<'s, 'h, H: ?Sized> ::kitfox::ArcGetServiceWithHost<'s, 'h, &'s dyn #service_paths, H> for #struct_ident {
-                    fn arc_get_service_with_host(self: &'s ::std::sync::Arc<Self>, host: &'h H) -> &'s dyn #service_paths {
+                impl<'__kitfox_s, '__kitfox_h, __KITFOX_H: ?Sized>
+                    ::kitfox::ArcGetServiceWithHost<
+                        '__kitfox_s, '__kitfox_h,
+                        &'__kitfox_s dyn #service_paths, __KITFOX_H
+                    >
+                for #struct_ident {
+                    fn arc_get_service_with_host(
+                        self: &'__kitfox_s ::std::sync::Arc<Self>,
+                        host: &'__kitfox_h __KITFOX_H
+                    ) -> &'__kitfox_s dyn #service_paths {
                         &**self as _
                     }
                 }
-                impl<'s, 'h, H: ?Sized> ::kitfox::ArcGetServiceWithHost<'s, 'h, ::std::sync::Arc<dyn #service_paths>, H> for #struct_ident {
-                    fn arc_get_service_with_host(self: &'s ::std::sync::Arc<Self>, host: &'h H) -> ::std::sync::Arc<dyn #service_paths> {
+                impl<'__kitfox_s, '__kitfox_h, __KITFOX_H: ?Sized>
+                    ::kitfox::ArcGetServiceWithHost<
+                        '__kitfox_s, '__kitfox_h,
+                        ::std::sync::Arc<dyn #service_paths>, __KITFOX_H
+                    > for #struct_ident {
+                    fn arc_get_service_with_host(
+                        self: &'__kitfox_s ::std::sync::Arc<Self>,
+                        host: &'__kitfox_h __KITFOX_H
+                    ) -> ::std::sync::Arc<dyn #service_paths> {
                         self.clone() as _
                     }
                 }
-                impl<'s, 'h, H: ?Sized> ::kitfox::RcGetServiceWithHost<'s, 'h, ::std::rc::Weak<dyn #service_paths>, H> for #struct_ident {
-                    fn rc_get_service_with_host(self: &'s ::std::rc::Rc<Self>, host: &'h H) -> ::std::rc::Weak<dyn #service_paths> {
+                impl<'__kitfox_s, '__kitfox_h, __KITFOX_H: ?Sized>
+                    ::kitfox::RcGetServiceWithHost<
+                        '__kitfox_s, '__kitfox_h,
+                        ::std::rc::Weak<dyn #service_paths>, __KITFOX_H
+                    > for #struct_ident {
+                    fn rc_get_service_with_host(
+                        self: &'__kitfox_s ::std::rc::Rc<Self>,
+                        host: &'__kitfox_h __KITFOX_H
+                    ) -> ::std::rc::Weak<dyn #service_paths> {
                         ::std::rc::Rc::downgrade(self) as _
                     }
                 }
-                impl<'s, 'h, H: ?Sized> ::kitfox::ArcGetServiceWithHost<'s, 'h, ::std::sync::Weak<dyn #service_paths>, H> for #struct_ident {
-                    fn arc_get_service_with_host(self: &'s ::std::sync::Arc<Self>, host: &'h H) -> ::std::sync::Weak<dyn #service_paths> {
+                impl<'__kitfox_s, '__kitfox_h, __KITFOX_H: ?Sized>
+                    ::kitfox::ArcGetServiceWithHost<
+                        '__kitfox_s, '__kitfox_h,
+                        ::std::sync::Weak<dyn #service_paths>, __KITFOX_H
+                    > for #struct_ident {
+                    fn arc_get_service_with_host(
+                        self: &'__kitfox_s ::std::sync::Arc<Self>,
+                        host: &'__kitfox_h __KITFOX_H
+                    ) -> ::std::sync::Weak<dyn #service_paths> {
                         ::std::sync::Arc::downgrade(self) as _
                     }
                 }
-                impl<'s, 'h, H: ?Sized> ::kitfox::RcWeakGetServiceWithHost<'s, 'h, ::std::rc::Weak<dyn #service_paths>, H> for #struct_ident {
-                    fn rc_weak_get_service_with_host(this: &'s ::std::rc::Weak<Self>, host: &'h H) -> ::std::rc::Weak<dyn #service_paths> {
+                impl<'__kitfox_s, '__kitfox_h, __KITFOX_H: ?Sized>
+                    ::kitfox::RcWeakGetServiceWithHost<
+                        '__kitfox_s, '__kitfox_h,
+                        ::std::rc::Weak<dyn #service_paths>, __KITFOX_H
+                    > for #struct_ident {
+                    fn rc_weak_get_service_with_host(
+                        this: &'__kitfox_s ::std::rc::Weak<Self>,
+                        host: &'__kitfox_h __KITFOX_H
+                    ) -> ::std::rc::Weak<dyn #service_paths> {
                         this.clone() as _
                     }
                 }
-                impl<'s, 'h, H: ?Sized> ::kitfox::ArcWeakGetServiceWithHost<'s, 'h, ::std::sync::Weak<dyn #service_paths>, H> for #struct_ident {
-                    fn arc_weak_get_service_with_host(this: &'s ::std::sync::Weak<Self>, host: &'h H) -> ::std::sync::Weak<dyn #service_paths> {
+                impl<'__kitfox_s, '__kitfox_h, __KITFOX_H: ?Sized>
+                    ::kitfox::ArcWeakGetServiceWithHost<
+                        '__kitfox_s, '__kitfox_h,
+                        ::std::sync::Weak<dyn #service_paths>, __KITFOX_H
+                    > for #struct_ident {
+                    fn arc_weak_get_service_with_host(
+                        this: &'__kitfox_s ::std::sync::Weak<Self>,
+                        host: &'__kitfox_h __KITFOX_H
+                    ) -> ::std::sync::Weak<dyn #service_paths> {
                         this.clone() as _
                     }
                 }
             )*
             #(
-                impl<'s, 'h, Host: ?Sized>
-                    ::kitfox::GetServiceWithHost<'s, 'h, &'s dyn #comp_services, Host>
+                impl<'__kitfox_s, '__kitfox_h, __KITFOX_H: ?Sized>
+                    ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_h, &'__kitfox_s dyn #comp_services, __KITFOX_H>
                 for #struct_ident
                     where
                         #comp_service_member_types:
-                            ::kitfox::GetServiceWithHost<'s, 's, &'s dyn #comp_services, Self>
+                            ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, &'__kitfox_s dyn #comp_services, Self>
                 {
-                    fn get_service_with_host(&'s self, _host: &'h Host) -> &'s dyn #comp_services {
+                    fn get_service_with_host(&'__kitfox_s self, _host: &'__kitfox_h __KITFOX_H) -> &'__kitfox_s dyn #comp_services {
                         <#comp_service_member_types
-                        as ::kitfox::GetServiceWithHost<'s, 's, &'s dyn #comp_services, Self>>
+                        as ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, &'__kitfox_s dyn #comp_services, Self>>
                             ::get_service_with_host(
                                 &self.#comp_service_members, self
                             )
                     }
                 }
-                impl<'s, 'h, Host: ?Sized>
-                    ::kitfox::GetServiceWithHost<'s, 'h, ::std::rc::Rc<dyn #comp_services>, Host>
+                impl<'__kitfox_s, '__kitfox_h, __KITFOX_H: ?Sized>
+                    ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_h, ::std::rc::Rc<dyn #comp_services>, __KITFOX_H>
                 for #struct_ident
                     where
                         #comp_service_member_types:
-                            ::kitfox::GetServiceWithHost<'s, 's, ::std::rc::Rc<dyn #comp_services>, Self>
+                            ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::rc::Rc<dyn #comp_services>, Self>
                 {
-                    fn get_service_with_host(&'s self, _host: &'h Host) -> ::std::rc::Rc<dyn #comp_services> {
+                    fn get_service_with_host(&'__kitfox_s self, _host: &'__kitfox_h __KITFOX_H) -> ::std::rc::Rc<dyn #comp_services> {
                         <#comp_service_member_types as
-                        ::kitfox::GetServiceWithHost<'s, 's, ::std::rc::Rc<dyn #comp_services>, Self>>
+                        ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::rc::Rc<dyn #comp_services>, Self>>
                             ::get_service_with_host(
                                 &self.#comp_service_members, self
                             )
                     }
                 }
-                impl<'s, 'h, Host: ?Sized>
-                    ::kitfox::GetServiceWithHost<'s, 'h, ::std::sync::Arc<dyn #comp_services>, Host>
+                impl<'__kitfox_s, '__kitfox_h, __KITFOX_H: ?Sized>
+                    ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_h, ::std::sync::Arc<dyn #comp_services>, __KITFOX_H>
                 for #struct_ident
                     where
                         #comp_service_member_types:
-                            ::kitfox::GetServiceWithHost<'s, 's, ::std::sync::Arc<dyn #comp_services>, Self>
+                            ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::sync::Arc<dyn #comp_services>, Self>
                 {
-                    fn get_service_with_host(&'s self, _host: &'h Host) -> ::std::sync::Arc<dyn #comp_services> {
+                    fn get_service_with_host(&'__kitfox_s self, _host: &'__kitfox_h __KITFOX_H) -> ::std::sync::Arc<dyn #comp_services> {
                         <#comp_service_member_types as
-                        ::kitfox::GetServiceWithHost<'s, 's, ::std::sync::Arc<dyn #comp_services>, Self>>
+                        ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::sync::Arc<dyn #comp_services>, Self>>
                             ::get_service_with_host(
                                 &self.#comp_service_members, self
                             )
                     }
                 }
-                impl<'s, 'h, Host: ?Sized>
-                    ::kitfox::GetServiceWithHost<'s, 'h, ::std::rc::Weak<dyn #comp_services>, Host>
+                impl<'__kitfox_s, '__kitfox_h, __KITFOX_H: ?Sized>
+                    ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_h, ::std::rc::Weak<dyn #comp_services>, __KITFOX_H>
                 for #struct_ident
                     where
                         #comp_service_member_types:
-                            ::kitfox::GetServiceWithHost<'s, 's, ::std::rc::Weak<dyn #comp_services>, Self>
+                            ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::rc::Weak<dyn #comp_services>, Self>
                 {
-                    fn get_service_with_host(&'s self, _host: &'h Host) -> ::std::rc::Weak<dyn #comp_services> {
+                    fn get_service_with_host(&'__kitfox_s self, _host: &'__kitfox_h __KITFOX_H) -> ::std::rc::Weak<dyn #comp_services> {
                         <#comp_service_member_types as
-                        ::kitfox::GetServiceWithHost<'s, 's, ::std::rc::Weak<dyn #comp_services>, Self>>
+                        ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::rc::Weak<dyn #comp_services>, Self>>
                             ::get_service_with_host(
                                 &self.#comp_service_members, self
                             )
                     }
                 }
-                impl<'s, 'h, Host: ?Sized>
-                    ::kitfox::GetServiceWithHost<'s, 'h, ::std::sync::Weak<dyn #comp_services>, Host>
+                impl<'__kitfox_s, '__kitfox_h, __KITFOX_H: ?Sized>
+                    ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_h, ::std::sync::Weak<dyn #comp_services>, __KITFOX_H>
                 for #struct_ident
                     where
                         #comp_service_member_types:
-                            ::kitfox::GetServiceWithHost<'s, 's, ::std::sync::Weak<dyn #comp_services>, Self>
+                            ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::sync::Weak<dyn #comp_services>, Self>
                 {
-                    fn get_service_with_host(&'s self, _host: &'h Host) -> ::std::sync::Weak<dyn #comp_services> {
+                    fn get_service_with_host(&'__kitfox_s self, _host: &'__kitfox_h __KITFOX_H) -> ::std::sync::Weak<dyn #comp_services> {
                         <#comp_service_member_types as
-                        ::kitfox::GetServiceWithHost<'s, 's, ::std::sync::Weak<dyn #comp_services>, Self>>
+                        ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::sync::Weak<dyn #comp_services>, Self>>
                             ::get_service_with_host(
                                 &self.#comp_service_members, self
                             )
@@ -554,103 +619,103 @@ pub fn derive_get_service_impl(token_stream: TokenStream) -> TokenStream {
 
     quote_spanned!(span =>
         #(
-            impl<'s> ::kitfox::GetService<'s, &'s dyn #service_paths> for #struct_ident {
-                fn get_service(&'s self) -> &'s dyn #service_paths {
+            impl<'__kitfox_s> ::kitfox::GetService<'__kitfox_s, &'__kitfox_s dyn #service_paths> for #struct_ident {
+                fn get_service(&'__kitfox_s self) -> &'__kitfox_s dyn #service_paths {
                     self as _
                 }
             }
-            impl<'s> ::kitfox::RcGetService<'s, ::std::rc::Rc<dyn #service_paths>> for #struct_ident {
-                fn rc_get_service(self: &'s ::std::rc::Rc<Self>) -> ::std::rc::Rc<dyn #service_paths> {
+            impl<'__kitfox_s> ::kitfox::RcGetService<'__kitfox_s, ::std::rc::Rc<dyn #service_paths>> for #struct_ident {
+                fn rc_get_service(self: &'__kitfox_s ::std::rc::Rc<Self>) -> ::std::rc::Rc<dyn #service_paths> {
                     self.clone() as _
                 }
             }
-            impl<'s> ::kitfox::ArcGetService<'s, ::std::sync::Arc<dyn #service_paths>> for #struct_ident {
-                fn arc_get_service(self: &'s ::std::sync::Arc<Self>) -> ::std::sync::Arc<dyn #service_paths> {
+            impl<'__kitfox_s> ::kitfox::ArcGetService<'__kitfox_s, ::std::sync::Arc<dyn #service_paths>> for #struct_ident {
+                fn arc_get_service(self: &'__kitfox_s ::std::sync::Arc<Self>) -> ::std::sync::Arc<dyn #service_paths> {
                     self.clone() as _
                 }
             }
-            impl<'s> ::kitfox::RcGetService<'s, ::std::rc::Weak<dyn #service_paths>> for #struct_ident {
-                fn rc_get_service(self: &'s ::std::rc::Rc<Self>) -> ::std::rc::Weak<dyn #service_paths> {
+            impl<'__kitfox_s> ::kitfox::RcGetService<'__kitfox_s, ::std::rc::Weak<dyn #service_paths>> for #struct_ident {
+                fn rc_get_service(self: &'__kitfox_s ::std::rc::Rc<Self>) -> ::std::rc::Weak<dyn #service_paths> {
                     ::std::rc::Rc::downgrade(self) as _
                 }
             }
-            impl<'s> ::kitfox::ArcGetService<'s, ::std::sync::Weak<dyn #service_paths>> for #struct_ident {
-                fn arc_get_service(self: &'s ::std::sync::Arc<Self>) -> ::std::sync::Weak<dyn #service_paths> {
+            impl<'__kitfox_s> ::kitfox::ArcGetService<'__kitfox_s, ::std::sync::Weak<dyn #service_paths>> for #struct_ident {
+                fn arc_get_service(self: &'__kitfox_s ::std::sync::Arc<Self>) -> ::std::sync::Weak<dyn #service_paths> {
                     ::std::sync::Arc::downgrade(self) as _
                 }
             }
-            impl<'s> ::kitfox::RcWeakGetService<'s, ::std::rc::Weak<dyn #service_paths>> for #struct_ident {
-                fn rc_weak_get_service(this: &'s ::std::rc::Weak<Self>) -> ::std::rc::Weak<dyn #service_paths> {
+            impl<'__kitfox_s> ::kitfox::RcWeakGetService<'__kitfox_s, ::std::rc::Weak<dyn #service_paths>> for #struct_ident {
+                fn rc_weak_get_service(this: &'__kitfox_s ::std::rc::Weak<Self>) -> ::std::rc::Weak<dyn #service_paths> {
                     this.clone() as _
                 }
             }
-            impl<'s> ::kitfox::ArcWeakGetService<'s, ::std::sync::Weak<dyn #service_paths>> for #struct_ident {
-                fn arc_weak_get_service(this: &'s ::std::sync::Weak<Self>) -> ::std::sync::Weak<dyn #service_paths> {
+            impl<'__kitfox_s> ::kitfox::ArcWeakGetService<'__kitfox_s, ::std::sync::Weak<dyn #service_paths>> for #struct_ident {
+                fn arc_weak_get_service(this: &'__kitfox_s ::std::sync::Weak<Self>) -> ::std::sync::Weak<dyn #service_paths> {
                     this.clone() as _
                 }
             }
         )*
         #(
-            impl<'s> ::kitfox::GetService<'s, &'s dyn #comp_services> for #struct_ident
+            impl<'__kitfox_s> ::kitfox::GetService<'__kitfox_s, &'__kitfox_s dyn #comp_services> for #struct_ident
                 where
                     #comp_service_member_types:
-                        ::kitfox::GetServiceWithHost<'s, 's, &'s dyn #comp_services, Self>
+                        ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, &'__kitfox_s dyn #comp_services, Self>
             {
-                fn get_service(&'s self) -> &'s dyn #comp_services {
+                fn get_service(&'__kitfox_s self) -> &'__kitfox_s dyn #comp_services {
                     <#comp_service_member_types
-                     as ::kitfox::GetServiceWithHost<'s, 's, &'s dyn #comp_services, Self>>
+                     as ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, &'__kitfox_s dyn #comp_services, Self>>
                         ::get_service_with_host(
                             &self.#comp_service_members, self
                         )
                 }
             }
-            impl<'s> ::kitfox::GetService<'s, ::std::rc::Rc<dyn #comp_services>> for #struct_ident
+            impl<'__kitfox_s> ::kitfox::GetService<'__kitfox_s, ::std::rc::Rc<dyn #comp_services>> for #struct_ident
                 where
                     #comp_service_member_types:
-                        ::kitfox::GetServiceWithHost<'s, 's, ::std::rc::Rc<dyn #comp_services>, Self>
+                        ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::rc::Rc<dyn #comp_services>, Self>
             {
-                fn get_service(&'s self) -> ::std::rc::Rc<dyn #comp_services> {
+                fn get_service(&'__kitfox_s self) -> ::std::rc::Rc<dyn #comp_services> {
                     <#comp_service_member_types as
-                     ::kitfox::GetServiceWithHost<'s, 's, ::std::rc::Rc<dyn #comp_services>, Self>>
+                     ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::rc::Rc<dyn #comp_services>, Self>>
                         ::get_service_with_host(
                             &self.#comp_service_members, self
                         )
                 }
             }
-            impl<'s> ::kitfox::GetService<'s, ::std::sync::Arc<dyn #comp_services>> for #struct_ident
+            impl<'__kitfox_s> ::kitfox::GetService<'__kitfox_s, ::std::sync::Arc<dyn #comp_services>> for #struct_ident
                 where
                     #comp_service_member_types:
-                        ::kitfox::GetServiceWithHost<'s, 's, ::std::sync::Arc<dyn #comp_services>, Self>
+                        ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::sync::Arc<dyn #comp_services>, Self>
             {
-                fn get_service(&'s self) -> ::std::sync::Arc<dyn #comp_services> {
+                fn get_service(&'__kitfox_s self) -> ::std::sync::Arc<dyn #comp_services> {
                     <#comp_service_member_types as
-                     ::kitfox::GetServiceWithHost<'s, 's, ::std::sync::Arc<dyn #comp_services>, Self>>
+                     ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::sync::Arc<dyn #comp_services>, Self>>
                         ::get_service_with_host(
                             &self.#comp_service_members, self
                         )
                 }
             }
-            impl<'s> ::kitfox::GetService<'s, ::std::rc::Weak<dyn #comp_services>> for #struct_ident
+            impl<'__kitfox_s> ::kitfox::GetService<'__kitfox_s, ::std::rc::Weak<dyn #comp_services>> for #struct_ident
                 where
                     #comp_service_member_types:
-                        ::kitfox::GetServiceWithHost<'s, 's, ::std::rc::Weak<dyn #comp_services>, Self>
+                        ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::rc::Weak<dyn #comp_services>, Self>
             {
-                fn get_service(&'s self) -> ::std::rc::Weak<dyn #comp_services> {
+                fn get_service(&'__kitfox_s self) -> ::std::rc::Weak<dyn #comp_services> {
                     <#comp_service_member_types as
-                     ::kitfox::GetServiceWithHost<'s, 's, ::std::rc::Weak<dyn #comp_services>, Self>>
+                     ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::rc::Weak<dyn #comp_services>, Self>>
                         ::get_service_with_host(
                             &self.#comp_service_members, self
                         )
                 }
             }
-            impl<'s> ::kitfox::GetService<'s, ::std::sync::Weak<dyn #comp_services>> for #struct_ident
+            impl<'__kitfox_s> ::kitfox::GetService<'__kitfox_s, ::std::sync::Weak<dyn #comp_services>> for #struct_ident
                 where
                     #comp_service_member_types:
-                        ::kitfox::GetServiceWithHost<'s, 's, ::std::sync::Weak<dyn #comp_services>, Self>
+                        ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::sync::Weak<dyn #comp_services>, Self>
             {
-                fn get_service(&'s self) -> ::std::sync::Weak<dyn #comp_services> {
+                fn get_service(&'__kitfox_s self) -> ::std::sync::Weak<dyn #comp_services> {
                     <#comp_service_member_types as
-                     ::kitfox::GetServiceWithHost<'s, 's, ::std::sync::Weak<dyn #comp_services>, Self>>
+                     ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::sync::Weak<dyn #comp_services>, Self>>
                         ::get_service_with_host(
                             &self.#comp_service_members, self
                         )
@@ -693,7 +758,7 @@ pub fn derive_new_with_host_impl(token_stream: TokenStream) -> TokenStream {
         if field.default_init {
             quote_spanned!(span => <#field_type as ::std::default::Default>::default())
         } else {
-            quote_spanned!(span => <Host as ::kitfox::GetService<#field_type>>::get_service(host))
+            quote_spanned!(span => <__KITFOX_H as ::kitfox::GetService<#field_type>>::get_service(host))
         }
     });
 
@@ -723,13 +788,13 @@ pub fn derive_new_with_host_impl(token_stream: TokenStream) -> TokenStream {
     };
 
     quote_spanned!(span =>
-        impl<'h, Host> ::kitfox::NewWithHost<'h, Host> for #struct_ident
+        impl<'__kitfox_h, __KITFOX_H> ::kitfox::NewWithHost<'__kitfox_h, __KITFOX_H> for #struct_ident
         where #(
-            Host:
-                ::kitfox::GetService<'h, #req_get_service_types>,
+            __KITFOX_H:
+                ::kitfox::GetService<'__kitfox_h, #req_get_service_types>,
         )*
         {
-            fn new_with_host(host: &'h Host) -> Self {
+            fn new_with_host(host: &'__kitfox_h __KITFOX_H) -> Self {
                 #self_expr
             }
         }
