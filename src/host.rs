@@ -10,7 +10,7 @@ pub trait HostDefaultRc {
 }
 impl<T> HostDefaultRc for T
 where
-    Rc<T>: Default,
+    T: Default,
 {
     fn default_rc() -> Rc<Self> {
         Default::default()
@@ -22,7 +22,7 @@ pub trait HostDefaultArc {
 }
 impl<T> HostDefaultArc for T
 where
-    Arc<T>: Default,
+    T: Default,
 {
     fn default_arc() -> Arc<Self> {
         Default::default()
