@@ -98,7 +98,7 @@ impl<T> PreRc<T> {
         let padding = {
             if let Some(align) = Alignment::new(align) {
                 let align_m1 = align.as_usize() - 1;
-                let len_rounded_up = (layout.size() - align_m1) & !align_m1;
+                let len_rounded_up = (layout.size() + align_m1) & !align_m1;
                 len_rounded_up - layout.size()
             } else {
                 usize::MAX
