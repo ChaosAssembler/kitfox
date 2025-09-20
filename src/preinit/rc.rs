@@ -3,6 +3,8 @@ use std::{
     rc::{Rc, Weak},
 };
 
+#[cfg(not(all(feature = "negative_impls", feature = "with_negative_coherence")))]
+use crate::GetServiceWithHost;
 use crate::{GetService, IntoWithHost, NewWithHost};
 
 use super::HasDefaultPreInit;
@@ -51,6 +53,21 @@ where
 {
     fn get_service(&'s self) -> S {
         self.weak.get_service()
+    }
+}
+#[cfg(not(all(feature = "negative_impls", feature = "with_negative_coherence")))]
+impl<'s, 'h, S, H: ?Sized, T> GetServiceWithHost<'s, 'h, S, H> for PreRc<T>
+where
+    Weak<T>: GetService<'s, S>,
+{
+    fn get_service_with_host(&'s self, _host: &'h H) -> S {
+        self.weak.get_service()
+    }
+}
+
+impl<'h, Host, T> NewWithHost<'h, Host> for PreRc<T> {
+    fn new_with_host(_host: &'h Host) -> Self {
+        Self::new()
     }
 }
 
