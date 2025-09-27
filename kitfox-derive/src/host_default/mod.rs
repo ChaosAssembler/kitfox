@@ -5,7 +5,7 @@ use syn::parse_macro_input;
 
 mod context;
 
-pub(super) fn derive_host_default(token_stream: TokenStream) -> TokenStream {
+pub(super) fn derive_host_default_impl(token_stream: TokenStream) -> TokenStream {
     let span = Span::mixed_site();
     let struct_item = parse_macro_input!(token_stream as syn::ItemStruct);
     let derive_ctx = context::DeriveBuildHostContext::new(span, &struct_item);
@@ -18,7 +18,7 @@ pub(super) fn derive_host_default(token_stream: TokenStream) -> TokenStream {
     .into()
 }
 
-pub(super) fn derive_host_default_rc(token_stream: TokenStream) -> TokenStream {
+pub(super) fn derive_host_default_rc_impl(token_stream: TokenStream) -> TokenStream {
     let span = Span::mixed_site();
     let struct_item = parse_macro_input!(token_stream as syn::ItemStruct);
     let derive_ctx = context::DeriveBuildHostContext::new(span, &struct_item);
@@ -31,7 +31,7 @@ pub(super) fn derive_host_default_rc(token_stream: TokenStream) -> TokenStream {
     .into()
 }
 
-pub(super) fn derive_host_default_arc(token_stream: TokenStream) -> TokenStream {
+pub(super) fn derive_host_default_arc_impl(token_stream: TokenStream) -> TokenStream {
     let span = Span::mixed_site();
     let struct_item = parse_macro_input!(token_stream as syn::ItemStruct);
     let derive_ctx = context::DeriveBuildHostContext::new(span, &struct_item);
