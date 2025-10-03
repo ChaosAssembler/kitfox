@@ -11,8 +11,49 @@ use syn::{
 
 use crate::try_flatten::TryFlatMap;
 
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum PreciseServiceImplKind {
+    Ref,
+    Rc,
+    Arc,
+}
+impl Parse for PreciseServiceImplKind {
+    fn parse(input: ParseStream) -> syn::Result<Self> {
+        if input.peek(Token![ref]) {
+            input.parse::<Token![ref]>().unwrap();
+            Ok(Self::Ref)
+        } else {
+            let ident = input.parse::<syn::Ident>()?;
+            if ident == "rc" {
+                Ok(Self::Rc)
+            } else if ident == "arc" {
+                Ok(Self::Arc)
+            } else {
+                Err(input.error("unexpected precise service impl ident"))
+            }
+        }
+    }
+}
+
+struct Service {
+    precise_marker: Option<PreciseServiceImplKind>,
+    path: syn::Path,
+}
+impl Parse for Service {
+    fn parse(input: ParseStream) -> syn::Result<Self> {
+        Ok(Self {
+            precise_marker: if input.fork().parse::<PreciseServiceImplKind>().is_ok() {
+                Some(input.parse::<PreciseServiceImplKind>()?)
+            } else {
+                None
+            },
+            path: input.parse()?,
+        })
+    }
+}
+
 struct Services {
-    trait_paths: Punctuated<syn::Path, syn::Token![,]>,
+    trait_paths: Punctuated<Service, syn::Token![,]>,
 }
 impl Parse for Services {
     fn parse(input: ParseStream) -> syn::Result<Self> {
@@ -22,20 +63,24 @@ impl Parse for Services {
     }
 }
 
-enum ServicesOrInherit {
+enum ServicesDecoratorArgs {
     Services(Services),
     Inherit,
 }
-impl Parse for ServicesOrInherit {
+impl Parse for ServicesDecoratorArgs {
     fn parse(input: ParseStream) -> syn::Result<Self> {
-        Services::parse(input)
-            .map(Self::Services)
-            .or_else(|_| <Token![*]>::parse(input).map(|_| Self::Inherit))
+        if input.peek(Token![*]) {
+            input.parse::<Token![*]>().unwrap();
+            Ok(Self::Inherit)
+        } else {
+            input.parse::<Services>().map(Self::Services)
+        }
     }
 }
 
 #[derive(Default)]
 struct ServiceMemberMap {
+    precise_mappings: HashMap<(syn::Path, PreciseServiceImplKind), syn::Member>,
     specific_mappings: HashMap<syn::Path, syn::Member>,
     inheriting_members: Vec<syn::Member>,
 }
@@ -575,16 +620,20 @@ impl<'a> DeriveGetServiceContext<'a> {
                 if let syn::Meta::List(meta) = &attr.meta
                     && meta.path.is_ident("services")
                 {
-                    match syn::parse2::<ServicesOrInherit>(meta.tokens.clone())? {
-                        ServicesOrInherit::Services(services) => {
-                            smm.specific_mappings.extend(
-                                services
-                                    .trait_paths
-                                    .into_iter()
-                                    .map(|service_path| (service_path, member.clone())),
-                            );
+                    match syn::parse2::<ServicesDecoratorArgs>(meta.tokens.clone())? {
+                        ServicesDecoratorArgs::Services(services) => {
+                            for service in services.trait_paths {
+                                if let Some(precise_marker) = service.precise_marker {
+                                    smm.precise_mappings
+                                        .insert((service.path, precise_marker), member.clone());
+                                } else {
+                                    smm.specific_mappings.insert(service.path, member.clone());
+                                }
+                            }
                         }
-                        ServicesOrInherit::Inherit => smm.inheriting_members.push(member.clone()),
+                        ServicesDecoratorArgs::Inherit => {
+                            smm.inheriting_members.push(member.clone())
+                        }
                     }
                 }
             }
