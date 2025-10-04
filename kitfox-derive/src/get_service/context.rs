@@ -6,6 +6,7 @@ use quote::quote_spanned;
 use syn::{
     Token,
     parse::{Parse, ParseStream},
+    parse_quote_spanned,
     punctuated::Punctuated,
 };
 
@@ -80,7 +81,7 @@ impl Parse for ServicesDecoratorArgs {
 
 #[derive(Default)]
 struct ServiceMemberMap {
-    precise_mappings: HashMap<(syn::Path, PreciseServiceImplKind), syn::Member>,
+    precise_mappings: HashMap<PreciseServiceImplKind, HashMap<syn::Path, syn::Member>>,
     specific_mappings: HashMap<syn::Path, syn::Member>,
     inheriting_members: Vec<syn::Member>,
 }
@@ -99,29 +100,32 @@ impl<'a> DeriveGetServiceContext<'a> {
 
         let member_type_map: HashMap<syn::Member, &syn::Type> = self.member_type_map();
 
-        let comp_service_member_map = self.service_member_map()?;
+        let service_member_map = self.service_member_map()?;
 
         let get_service_ty_impls = self.get_service_ty_impls(&service_paths);
+        let precise_get_service_member_impls =
+            self.precise_get_service_member_impls(&member_type_map, &service_member_map);
         let get_service_member_impls =
-            self.get_service_member_impls(&member_type_map, &comp_service_member_map);
+            self.get_service_member_impls(&member_type_map, &service_member_map);
         let inheriting_get_service_member_impls =
-            self.inheriting_get_service_member_impls(&member_type_map, &comp_service_member_map);
+            self.inheriting_get_service_member_impls(&member_type_map, &service_member_map);
 
         let get_service_with_host_ty_impls = self.get_service_with_host_ty_impls(&service_paths);
+        let precise_get_service_with_host_member_impls =
+            self.precise_get_service_with_host_member_impls(&member_type_map, &service_member_map);
         let get_service_with_host_member_impls =
-            self.get_service_with_host_member_impls(&member_type_map, &comp_service_member_map);
+            self.get_service_with_host_member_impls(&member_type_map, &service_member_map);
         let inheriting_get_service_with_host_member_impls = self
-            .inheriting_get_service_with_host_member_impls(
-                &member_type_map,
-                &comp_service_member_map,
-            );
+            .inheriting_get_service_with_host_member_impls(&member_type_map, &service_member_map);
 
         Ok(quote_spanned!(self.span =>
             #get_service_ty_impls
+            #precise_get_service_member_impls
             #get_service_member_impls
             #inheriting_get_service_member_impls
 
             #get_service_with_host_ty_impls
+            #precise_get_service_with_host_member_impls
             #get_service_with_host_member_impls
             #inheriting_get_service_with_host_member_impls
         )
@@ -171,83 +175,227 @@ impl<'a> DeriveGetServiceContext<'a> {
         )
     }
 
-    fn get_service_member_impls(
+    fn ref_get_service_member_impls<const WHERE_MEMBER_IMPLS: bool>(
         &self,
         member_type_map: &HashMap<syn::Member, &syn::Type>,
-        comp_service_member_map: &ServiceMemberMap,
+        service_member_map: &HashMap<syn::Path, syn::Member>,
     ) -> proc_macro2::TokenStream {
         let struct_ident: &syn::Ident = &self.struct_item.ident;
 
-        let comp_services = comp_service_member_map.specific_mappings.keys();
-        let comp_service_members = comp_service_member_map.specific_mappings.values();
-        let comp_service_member_types = comp_service_members
+        let services = service_member_map.keys();
+        let service_members = service_member_map.values();
+        let service_member_types = service_members
+            .clone()
+            .map(|member| member_type_map[member]);
+
+        let where_clauses =
+            service_member_map
+                .iter()
+                .map(|(service, member)| -> Option<syn::WhereClause> {
+                    if WHERE_MEMBER_IMPLS {
+                        let member_type = member_type_map[member];
+                        Some(parse_quote_spanned!(self.span =>
+                            where
+                                #member_type:
+                                    ::kitfox::GetServiceWithHost<
+                                        '__kitfox_s, '__kitfox_s,
+                                        &'__kitfox_s dyn #service, Self
+                                    >
+                        ))
+                    } else {
+                        None
+                    }
+                });
+
+        quote_spanned!(self.span =>
+            #(
+                impl<'__kitfox_s> ::kitfox::GetService<'__kitfox_s, &'__kitfox_s dyn #services> for #struct_ident {
+                    #where_clauses
+                    fn get_service(&'__kitfox_s self) -> &'__kitfox_s dyn #services {
+                        <#service_member_types
+                        as ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, &'__kitfox_s dyn #services, Self>>
+                            ::get_service_with_host(
+                                &self.#service_members, self
+                            )
+                    }
+                }
+            )*
+        )
+    }
+    fn wrapty_get_service_member_impls<const WHERE_MEMBER_IMPLS: bool>(
+        &self,
+        member_type_map: &HashMap<syn::Member, &syn::Type>,
+        service_member_map: &HashMap<syn::Path, syn::Member>,
+        service_type_wrap: &syn::Path,
+    ) -> proc_macro2::TokenStream {
+        let struct_ident: &syn::Ident = &self.struct_item.ident;
+
+        let services = service_member_map.keys();
+        let service_members = service_member_map.values();
+        let service_member_types = service_members
+            .clone()
+            .map(|member| member_type_map[member]);
+
+        let where_clauses =
+            service_member_map
+                .iter()
+                .map(|(service, member)| -> Option<syn::WhereClause> {
+                    if WHERE_MEMBER_IMPLS {
+                        let member_type = member_type_map[member];
+                        Some(parse_quote_spanned!(self.span =>
+                            where
+                                #member_type:
+                                    ::kitfox::GetServiceWithHost<
+                                        '__kitfox_s, '__kitfox_s,
+                                        #service_type_wrap<dyn #service>, Self
+                                    >
+                        ))
+                    } else {
+                        None
+                    }
+                });
+
+        quote_spanned!(self.span =>
+            #(
+                impl<'__kitfox_s> ::kitfox::GetService<'__kitfox_s, #service_type_wrap<dyn #services>> for #struct_ident
+                    #where_clauses
+                {
+                    fn get_service(&'__kitfox_s self) -> #service_type_wrap<dyn #services> {
+                        <#service_member_types as
+                        ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, #service_type_wrap<dyn #services>, Self>>
+                            ::get_service_with_host(
+                                &self.#service_members, self
+                            )
+                    }
+                }
+            )*
+        )
+    }
+
+    fn precise_get_service_member_impls(
+        &self,
+        member_type_map: &HashMap<syn::Member, &syn::Type>,
+        service_member_map: &ServiceMemberMap,
+    ) -> proc_macro2::TokenStream {
+        let precise_impls = service_member_map.precise_mappings.iter().map(
+            |(precise_impl_kind, service_member_map)| {
+                let gen_ref_impls = || {
+                    self.ref_get_service_member_impls::<false>(member_type_map, service_member_map)
+                };
+                let gen_wrapty_impl = |wrapty| {
+                    self.wrapty_get_service_member_impls::<false>(
+                        member_type_map,
+                        service_member_map,
+                        wrapty,
+                    )
+                };
+
+                match precise_impl_kind {
+                    PreciseServiceImplKind::Ref => gen_ref_impls(),
+                    PreciseServiceImplKind::Rc => {
+                        let ref_get_service_member_impls = gen_ref_impls();
+                        let rc_get_service_member_impls =
+                            gen_wrapty_impl(&parse_quote_spanned!(self.span => ::std::rc::Rc));
+                        quote_spanned!(self.span =>
+                            #ref_get_service_member_impls
+                            #rc_get_service_member_impls
+                        )
+                    }
+                    PreciseServiceImplKind::Arc => {
+                        let ref_get_service_member_impls = gen_ref_impls();
+                        let rc_get_service_member_impls =
+                            gen_wrapty_impl(&parse_quote_spanned!(self.span => ::std::sync::Arc));
+                        quote_spanned!(self.span =>
+                            #ref_get_service_member_impls
+                            #rc_get_service_member_impls
+                        )
+                    }
+                }
+            },
+        );
+
+        quote_spanned!(self.span =>
+            #(#precise_impls)*
+        )
+    }
+
+    fn get_service_member_impls(
+        &self,
+        member_type_map: &HashMap<syn::Member, &syn::Type>,
+        service_member_map: &ServiceMemberMap,
+    ) -> proc_macro2::TokenStream {
+        let struct_ident: &syn::Ident = &self.struct_item.ident;
+
+        let services = service_member_map.specific_mappings.keys();
+        let service_members = service_member_map.specific_mappings.values();
+        let service_member_types = service_members
             .clone()
             .map(|member| member_type_map[member]);
 
         quote_spanned!(self.span =>
             #(
-                impl<'__kitfox_s> ::kitfox::GetService<'__kitfox_s, &'__kitfox_s dyn #comp_services> for #struct_ident
+                impl<'__kitfox_s> ::kitfox::GetService<'__kitfox_s, &'__kitfox_s dyn #services> for #struct_ident
                     where
-                        #comp_service_member_types:
-                            ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, &'__kitfox_s dyn #comp_services, Self>
+                        #service_member_types:
+                            ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, &'__kitfox_s dyn #services, Self>
                 {
-                    fn get_service(&'__kitfox_s self) -> &'__kitfox_s dyn #comp_services {
-                        <#comp_service_member_types
-                        as ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, &'__kitfox_s dyn #comp_services, Self>>
+                    fn get_service(&'__kitfox_s self) -> &'__kitfox_s dyn #services {
+                        <#service_member_types
+                        as ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, &'__kitfox_s dyn #services, Self>>
                             ::get_service_with_host(
-                                &self.#comp_service_members, self
+                                &self.#service_members, self
                             )
                     }
                 }
-                impl<'__kitfox_s> ::kitfox::GetService<'__kitfox_s, ::std::rc::Rc<dyn #comp_services>> for #struct_ident
+                impl<'__kitfox_s> ::kitfox::GetService<'__kitfox_s, ::std::rc::Rc<dyn #services>> for #struct_ident
                     where
-                        #comp_service_member_types:
-                            ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::rc::Rc<dyn #comp_services>, Self>
+                        #service_member_types:
+                            ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::rc::Rc<dyn #services>, Self>
                 {
-                    fn get_service(&'__kitfox_s self) -> ::std::rc::Rc<dyn #comp_services> {
-                        <#comp_service_member_types as
-                        ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::rc::Rc<dyn #comp_services>, Self>>
+                    fn get_service(&'__kitfox_s self) -> ::std::rc::Rc<dyn #services> {
+                        <#service_member_types as
+                        ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::rc::Rc<dyn #services>, Self>>
                             ::get_service_with_host(
-                                &self.#comp_service_members, self
+                                &self.#service_members, self
                             )
                     }
                 }
-                impl<'__kitfox_s> ::kitfox::GetService<'__kitfox_s, ::std::sync::Arc<dyn #comp_services>> for #struct_ident
+                impl<'__kitfox_s> ::kitfox::GetService<'__kitfox_s, ::std::sync::Arc<dyn #services>> for #struct_ident
                     where
-                        #comp_service_member_types:
-                            ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::sync::Arc<dyn #comp_services>, Self>
+                        #service_member_types:
+                            ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::sync::Arc<dyn #services>, Self>
                 {
-                    fn get_service(&'__kitfox_s self) -> ::std::sync::Arc<dyn #comp_services> {
-                        <#comp_service_member_types as
-                        ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::sync::Arc<dyn #comp_services>, Self>>
+                    fn get_service(&'__kitfox_s self) -> ::std::sync::Arc<dyn #services> {
+                        <#service_member_types as
+                        ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::sync::Arc<dyn #services>, Self>>
                             ::get_service_with_host(
-                                &self.#comp_service_members, self
+                                &self.#service_members, self
                             )
                     }
                 }
-                impl<'__kitfox_s> ::kitfox::GetService<'__kitfox_s, ::std::rc::Weak<dyn #comp_services>> for #struct_ident
+                impl<'__kitfox_s> ::kitfox::GetService<'__kitfox_s, ::std::rc::Weak<dyn #services>> for #struct_ident
                     where
-                        #comp_service_member_types:
-                            ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::rc::Weak<dyn #comp_services>, Self>
+                        #service_member_types:
+                            ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::rc::Weak<dyn #services>, Self>
                 {
-                    fn get_service(&'__kitfox_s self) -> ::std::rc::Weak<dyn #comp_services> {
-                        <#comp_service_member_types as
-                        ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::rc::Weak<dyn #comp_services>, Self>>
+                    fn get_service(&'__kitfox_s self) -> ::std::rc::Weak<dyn #services> {
+                        <#service_member_types as
+                        ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::rc::Weak<dyn #services>, Self>>
                             ::get_service_with_host(
-                                &self.#comp_service_members, self
+                                &self.#service_members, self
                             )
                     }
                 }
-                impl<'__kitfox_s> ::kitfox::GetService<'__kitfox_s, ::std::sync::Weak<dyn #comp_services>> for #struct_ident
+                impl<'__kitfox_s> ::kitfox::GetService<'__kitfox_s, ::std::sync::Weak<dyn #services>> for #struct_ident
                     where
-                        #comp_service_member_types:
-                            ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::sync::Weak<dyn #comp_services>, Self>
+                        #service_member_types:
+                            ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::sync::Weak<dyn #services>, Self>
                 {
-                    fn get_service(&'__kitfox_s self) -> ::std::sync::Weak<dyn #comp_services> {
-                        <#comp_service_member_types as
-                        ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::sync::Weak<dyn #comp_services>, Self>>
+                    fn get_service(&'__kitfox_s self) -> ::std::sync::Weak<dyn #services> {
+                        <#service_member_types as
+                        ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::sync::Weak<dyn #services>, Self>>
                             ::get_service_with_host(
-                                &self.#comp_service_members, self
+                                &self.#service_members, self
                             )
                     }
                 }
@@ -258,10 +406,10 @@ impl<'a> DeriveGetServiceContext<'a> {
     fn inheriting_get_service_member_impls(
         &self,
         member_type_map: &HashMap<syn::Member, &syn::Type>,
-        comp_service_member_map: &ServiceMemberMap,
+        service_member_map: &ServiceMemberMap,
     ) -> proc_macro2::TokenStream {
         let struct_ident: &syn::Ident = &self.struct_item.ident;
-        let inheriting_members: &[syn::Member] = &comp_service_member_map.inheriting_members[..];
+        let inheriting_members: &[syn::Member] = &service_member_map.inheriting_members[..];
         let inheriting_member_types = inheriting_members
             .iter()
             .map(|member| member_type_map[member]);
@@ -445,16 +593,176 @@ impl<'a> DeriveGetServiceContext<'a> {
         }
     }
 
-    fn get_service_with_host_member_impls(
+    fn ref_get_service_with_host_member_impls<const WHERE_MEMBER_IMPLS: bool>(
         &self,
         member_type_map: &HashMap<syn::Member, &syn::Type>,
-        comp_service_member_map: &ServiceMemberMap,
+        service_member_map: &HashMap<syn::Path, syn::Member>,
     ) -> proc_macro2::TokenStream {
         let struct_ident: &syn::Ident = &self.struct_item.ident;
 
-        let comp_services = comp_service_member_map.specific_mappings.keys();
-        let comp_service_members = comp_service_member_map.specific_mappings.values();
-        let comp_service_member_types = comp_service_members
+        let services = service_member_map.keys();
+        let service_members = service_member_map.values();
+        let service_member_types = service_members
+            .clone()
+            .map(|member| member_type_map[member]);
+
+        let where_clauses =
+            service_member_map
+                .iter()
+                .map(|(service, member)| -> Option<syn::WhereClause> {
+                    if WHERE_MEMBER_IMPLS {
+                        let member_type = member_type_map[member];
+                        Some(parse_quote_spanned!(self.span =>
+                            where
+                                #member_type:
+                                    ::kitfox::GetServiceWithHost<
+                                        '__kitfox_s, '__kitfox_s,
+                                        &'__kitfox_s dyn #service, Self
+                                    >
+                        ))
+                    } else {
+                        None
+                    }
+                });
+
+        quote_spanned!(self.span =>
+            #(
+                impl<'__kitfox_s, '__kitfox_h, __KITFOX_H: ?Sized>
+                    ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_h, &'__kitfox_s dyn #services, __KITFOX_H>
+                for #struct_ident
+                    #where_clauses
+                {
+                    fn get_service_with_host(&'__kitfox_s self, _host: &'__kitfox_h __KITFOX_H) -> &'__kitfox_s dyn #services {
+                        <#service_member_types
+                        as ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, &'__kitfox_s dyn #services, Self>>
+                            ::get_service_with_host(
+                                &self.#service_members, self
+                            )
+                    }
+                }
+            )*
+        )
+    }
+    fn wrapty_get_service_with_host_member_impls<const WHERE_MEMBER_IMPLS: bool>(
+        &self,
+        member_type_map: &HashMap<syn::Member, &syn::Type>,
+        service_member_map: &HashMap<syn::Path, syn::Member>,
+        service_type_wrap: &syn::Path,
+    ) -> proc_macro2::TokenStream {
+        let struct_ident: &syn::Ident = &self.struct_item.ident;
+
+        let services = service_member_map.keys();
+        let service_members = service_member_map.values();
+        let service_member_types = service_members
+            .clone()
+            .map(|member| member_type_map[member]);
+
+        let where_clauses =
+            service_member_map
+                .iter()
+                .map(|(service, member)| -> Option<syn::WhereClause> {
+                    if WHERE_MEMBER_IMPLS {
+                        let member_type = member_type_map[member];
+                        Some(parse_quote_spanned!(self.span =>
+                            where
+                                #member_type:
+                                    ::kitfox::GetServiceWithHost<
+                                        '__kitfox_s, '__kitfox_s,
+                                        #service_type_wrap<dyn #service>, Self
+                                    >
+                        ))
+                    } else {
+                        None
+                    }
+                });
+
+        quote_spanned!(self.span =>
+            #(
+                impl<'__kitfox_s, '__kitfox_h, __KITFOX_H: ?Sized>
+                    ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_h, #service_type_wrap<dyn #services>, __KITFOX_H>
+                for #struct_ident
+                    #where_clauses
+                {
+                    fn get_service_with_host(&'__kitfox_s self, _host: &'__kitfox_h __KITFOX_H) -> #service_type_wrap<dyn #services> {
+                        <#service_member_types as
+                        ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, #service_type_wrap<dyn #services>, Self>>
+                            ::get_service_with_host(
+                                &self.#service_members, self
+                            )
+                    }
+                }
+            )*
+        )
+    }
+
+    fn precise_get_service_with_host_member_impls(
+        &self,
+        member_type_map: &HashMap<syn::Member, &syn::Type>,
+        service_member_map: &ServiceMemberMap,
+    ) -> proc_macro2::TokenStream {
+        if cfg!(all(
+            feature = "negative_impls",
+            feature = "with_negative_coherence"
+        )) {
+            quote_spanned!(self.span => /* GetServiceWithHost is auto implemented*/)
+        } else {
+            let precise_impls = service_member_map.precise_mappings.iter().map(
+                |(precise_impl_kind, service_member_map)| {
+                    let gen_ref_impls = || {
+                        self.ref_get_service_with_host_member_impls::<false>(
+                            member_type_map,
+                            service_member_map,
+                        )
+                    };
+                    let gen_wrapty_impl = |wrapty| {
+                        self.wrapty_get_service_with_host_member_impls::<false>(
+                            member_type_map,
+                            service_member_map,
+                            wrapty,
+                        )
+                    };
+
+                    match precise_impl_kind {
+                        PreciseServiceImplKind::Ref => gen_ref_impls(),
+                        PreciseServiceImplKind::Rc => {
+                            let ref_impls = gen_ref_impls();
+                            let rc_impls =
+                                gen_wrapty_impl(&parse_quote_spanned!(self.span => ::std::rc::Rc));
+                            quote_spanned!(self.span =>
+                                #ref_impls
+                                #rc_impls
+                            )
+                        }
+                        PreciseServiceImplKind::Arc => {
+                            let ref_impls = gen_ref_impls();
+                            let arc_impls = gen_wrapty_impl(
+                                &parse_quote_spanned!(self.span => ::std::sync::Arc),
+                            );
+                            quote_spanned!(self.span =>
+                                #ref_impls
+                                #arc_impls
+                            )
+                        }
+                    }
+                },
+            );
+
+            quote_spanned!(self.span =>
+                #(#precise_impls)*
+            )
+        }
+    }
+
+    fn get_service_with_host_member_impls(
+        &self,
+        member_type_map: &HashMap<syn::Member, &syn::Type>,
+        service_member_map: &ServiceMemberMap,
+    ) -> proc_macro2::TokenStream {
+        let struct_ident: &syn::Ident = &self.struct_item.ident;
+
+        let services = service_member_map.specific_mappings.keys();
+        let service_members = service_member_map.specific_mappings.values();
+        let service_member_types = service_members
             .clone()
             .map(|member| member_type_map[member]);
 
@@ -467,77 +775,77 @@ impl<'a> DeriveGetServiceContext<'a> {
             quote_spanned!(self.span =>
                 #(
                     impl<'__kitfox_s, '__kitfox_h, __KITFOX_H: ?Sized>
-                        ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_h, &'__kitfox_s dyn #comp_services, __KITFOX_H>
+                        ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_h, &'__kitfox_s dyn #services, __KITFOX_H>
                     for #struct_ident
                         where
-                            #comp_service_member_types:
-                                ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, &'__kitfox_s dyn #comp_services, Self>
+                            #service_member_types:
+                                ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, &'__kitfox_s dyn #services, Self>
                     {
-                        fn get_service_with_host(&'__kitfox_s self, _host: &'__kitfox_h __KITFOX_H) -> &'__kitfox_s dyn #comp_services {
-                            <#comp_service_member_types
-                            as ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, &'__kitfox_s dyn #comp_services, Self>>
+                        fn get_service_with_host(&'__kitfox_s self, _host: &'__kitfox_h __KITFOX_H) -> &'__kitfox_s dyn #services {
+                            <#service_member_types
+                            as ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, &'__kitfox_s dyn #services, Self>>
                                 ::get_service_with_host(
-                                    &self.#comp_service_members, self
+                                    &self.#service_members, self
                                 )
                         }
                     }
                     impl<'__kitfox_s, '__kitfox_h, __KITFOX_H: ?Sized>
-                        ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_h, ::std::rc::Rc<dyn #comp_services>, __KITFOX_H>
+                        ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_h, ::std::rc::Rc<dyn #services>, __KITFOX_H>
                     for #struct_ident
                         where
-                            #comp_service_member_types:
-                                ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::rc::Rc<dyn #comp_services>, Self>
+                            #service_member_types:
+                                ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::rc::Rc<dyn #services>, Self>
                     {
-                        fn get_service_with_host(&'__kitfox_s self, _host: &'__kitfox_h __KITFOX_H) -> ::std::rc::Rc<dyn #comp_services> {
-                            <#comp_service_member_types as
-                            ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::rc::Rc<dyn #comp_services>, Self>>
+                        fn get_service_with_host(&'__kitfox_s self, _host: &'__kitfox_h __KITFOX_H) -> ::std::rc::Rc<dyn #services> {
+                            <#service_member_types as
+                            ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::rc::Rc<dyn #services>, Self>>
                                 ::get_service_with_host(
-                                    &self.#comp_service_members, self
+                                    &self.#service_members, self
                                 )
                         }
                     }
                     impl<'__kitfox_s, '__kitfox_h, __KITFOX_H: ?Sized>
-                        ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_h, ::std::sync::Arc<dyn #comp_services>, __KITFOX_H>
+                        ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_h, ::std::sync::Arc<dyn #services>, __KITFOX_H>
                     for #struct_ident
                         where
-                            #comp_service_member_types:
-                                ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::sync::Arc<dyn #comp_services>, Self>
+                            #service_member_types:
+                                ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::sync::Arc<dyn #services>, Self>
                     {
-                        fn get_service_with_host(&'__kitfox_s self, _host: &'__kitfox_h __KITFOX_H) -> ::std::sync::Arc<dyn #comp_services> {
-                            <#comp_service_member_types as
-                            ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::sync::Arc<dyn #comp_services>, Self>>
+                        fn get_service_with_host(&'__kitfox_s self, _host: &'__kitfox_h __KITFOX_H) -> ::std::sync::Arc<dyn #services> {
+                            <#service_member_types as
+                            ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::sync::Arc<dyn #services>, Self>>
                                 ::get_service_with_host(
-                                    &self.#comp_service_members, self
+                                    &self.#service_members, self
                                 )
                         }
                     }
                     impl<'__kitfox_s, '__kitfox_h, __KITFOX_H: ?Sized>
-                        ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_h, ::std::rc::Weak<dyn #comp_services>, __KITFOX_H>
+                        ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_h, ::std::rc::Weak<dyn #services>, __KITFOX_H>
                     for #struct_ident
                         where
-                            #comp_service_member_types:
-                                ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::rc::Weak<dyn #comp_services>, Self>
+                            #service_member_types:
+                                ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::rc::Weak<dyn #services>, Self>
                     {
-                        fn get_service_with_host(&'__kitfox_s self, _host: &'__kitfox_h __KITFOX_H) -> ::std::rc::Weak<dyn #comp_services> {
-                            <#comp_service_member_types as
-                            ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::rc::Weak<dyn #comp_services>, Self>>
+                        fn get_service_with_host(&'__kitfox_s self, _host: &'__kitfox_h __KITFOX_H) -> ::std::rc::Weak<dyn #services> {
+                            <#service_member_types as
+                            ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::rc::Weak<dyn #services>, Self>>
                                 ::get_service_with_host(
-                                    &self.#comp_service_members, self
+                                    &self.#service_members, self
                                 )
                         }
                     }
                     impl<'__kitfox_s, '__kitfox_h, __KITFOX_H: ?Sized>
-                        ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_h, ::std::sync::Weak<dyn #comp_services>, __KITFOX_H>
+                        ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_h, ::std::sync::Weak<dyn #services>, __KITFOX_H>
                     for #struct_ident
                         where
-                            #comp_service_member_types:
-                                ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::sync::Weak<dyn #comp_services>, Self>
+                            #service_member_types:
+                                ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::sync::Weak<dyn #services>, Self>
                     {
-                        fn get_service_with_host(&'__kitfox_s self, _host: &'__kitfox_h __KITFOX_H) -> ::std::sync::Weak<dyn #comp_services> {
-                            <#comp_service_member_types as
-                            ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::sync::Weak<dyn #comp_services>, Self>>
+                        fn get_service_with_host(&'__kitfox_s self, _host: &'__kitfox_h __KITFOX_H) -> ::std::sync::Weak<dyn #services> {
+                            <#service_member_types as
+                            ::kitfox::GetServiceWithHost<'__kitfox_s, '__kitfox_s, ::std::sync::Weak<dyn #services>, Self>>
                                 ::get_service_with_host(
-                                    &self.#comp_service_members, self
+                                    &self.#service_members, self
                                 )
                         }
                     }
@@ -549,10 +857,10 @@ impl<'a> DeriveGetServiceContext<'a> {
     fn inheriting_get_service_with_host_member_impls(
         &self,
         member_type_map: &HashMap<syn::Member, &syn::Type>,
-        comp_service_member_map: &ServiceMemberMap,
+        service_member_map: &ServiceMemberMap,
     ) -> proc_macro2::TokenStream {
         let struct_ident: &syn::Ident = &self.struct_item.ident;
-        let inheriting_members: &[syn::Member] = &comp_service_member_map.inheriting_members[..];
+        let inheriting_members: &[syn::Member] = &service_member_map.inheriting_members[..];
         let inheriting_member_types = inheriting_members
             .iter()
             .map(|member| member_type_map[member]);
@@ -654,7 +962,9 @@ impl<'a> DeriveGetServiceContext<'a> {
                             for service in services.trait_paths {
                                 if let Some(precise_marker) = service.precise_marker {
                                     smm.precise_mappings
-                                        .insert((service.path, precise_marker), member.clone());
+                                        .entry(precise_marker)
+                                        .or_default()
+                                        .insert(service.path, member.clone());
                                 } else {
                                     smm.specific_mappings.insert(service.path, member.clone());
                                 }
