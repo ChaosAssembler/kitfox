@@ -971,7 +971,7 @@ impl<'a> DeriveGetServiceContext<'a> {
                             }
                         }
                         ServicesDecoratorArgs::Inherit => {
-                            smm.inheriting_members.push(member.clone())
+                            smm.inheriting_members.push(member.clone());
                         }
                     }
                 }
