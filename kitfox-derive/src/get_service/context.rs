@@ -3,88 +3,12 @@ use std::collections::HashMap;
 use proc_macro::TokenStream;
 use proc_macro2::Span;
 use quote::quote_spanned;
-use syn::{
-    Token,
-    parse::{Parse, ParseStream},
-    parse_quote_spanned,
-    punctuated::Punctuated,
+use syn::{self, parse_quote_spanned, punctuated::Punctuated};
+
+use crate::{
+    service_member_map::{PreciseServiceImplKind, ServiceMemberMap, ServicesDecoratorArgs},
+    try_flatten::TryFlatMap,
 };
-
-use crate::try_flatten::TryFlatMap;
-
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
-enum PreciseServiceImplKind {
-    Ref,
-    Rc,
-    Arc,
-}
-impl Parse for PreciseServiceImplKind {
-    fn parse(input: ParseStream) -> syn::Result<Self> {
-        if input.peek(Token![ref]) {
-            input.parse::<Token![ref]>().unwrap();
-            Ok(Self::Ref)
-        } else {
-            let ident = input.parse::<syn::Ident>()?;
-            if ident == "rc" {
-                Ok(Self::Rc)
-            } else if ident == "arc" {
-                Ok(Self::Arc)
-            } else {
-                Err(input.error("unexpected precise service impl ident"))
-            }
-        }
-    }
-}
-
-struct Service {
-    precise_marker: Option<PreciseServiceImplKind>,
-    path: syn::Path,
-}
-impl Parse for Service {
-    fn parse(input: ParseStream) -> syn::Result<Self> {
-        Ok(Self {
-            precise_marker: if input.fork().parse::<PreciseServiceImplKind>().is_ok() {
-                Some(input.parse::<PreciseServiceImplKind>()?)
-            } else {
-                None
-            },
-            path: input.parse()?,
-        })
-    }
-}
-
-struct Services {
-    trait_paths: Punctuated<Service, syn::Token![,]>,
-}
-impl Parse for Services {
-    fn parse(input: ParseStream) -> syn::Result<Self> {
-        Ok(Self {
-            trait_paths: Punctuated::parse_terminated(input)?,
-        })
-    }
-}
-
-enum ServicesDecoratorArgs {
-    Services(Services),
-    Inherit,
-}
-impl Parse for ServicesDecoratorArgs {
-    fn parse(input: ParseStream) -> syn::Result<Self> {
-        if input.peek(Token![*]) {
-            input.parse::<Token![*]>().unwrap();
-            Ok(Self::Inherit)
-        } else {
-            input.parse::<Services>().map(Self::Services)
-        }
-    }
-}
-
-#[derive(Default)]
-struct ServiceMemberMap {
-    precise_mappings: HashMap<PreciseServiceImplKind, HashMap<syn::Path, syn::Member>>,
-    specific_mappings: HashMap<syn::Path, syn::Member>,
-    inheriting_members: Vec<syn::Member>,
-}
 
 pub(super) struct DeriveGetServiceContext<'a> {
     span: Span,

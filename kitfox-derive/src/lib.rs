@@ -12,6 +12,7 @@ mod macros;
 mod get_service;
 mod host_default;
 mod service;
+mod service_member_map;
 mod try_flatten;
 
 fn field_to_member(field_idx: usize, field: &syn::Field) -> syn::Member {
