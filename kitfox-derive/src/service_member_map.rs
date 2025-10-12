@@ -83,3 +83,38 @@ pub(crate) struct ServiceMemberMap {
     pub(crate) specific_mappings: HashMap<syn::Path, syn::Member>,
     pub(crate) inheriting_members: Vec<syn::Member>,
 }
+impl ServiceMemberMap {
+    pub(crate) fn new(struct_item: &syn::ItemStruct) -> syn::Result<Self> {
+        let mut smm = ServiceMemberMap::default();
+        for (field_idx, field) in struct_item.fields.iter().enumerate() {
+            let member = field
+                .ident
+                .clone()
+                .map_or(syn::Member::Unnamed(field_idx.into()), syn::Member::Named);
+            for attr in &field.attrs {
+                if let syn::Meta::List(meta) = &attr.meta
+                    && meta.path.is_ident("services")
+                {
+                    match syn::parse2::<ServicesDecoratorArgs>(meta.tokens.clone())? {
+                        ServicesDecoratorArgs::Services(services) => {
+                            for service in services.trait_paths {
+                                if let Some(precise_marker) = service.precise_marker {
+                                    smm.precise_mappings
+                                        .entry(precise_marker)
+                                        .or_default()
+                                        .insert(service.path, member.clone());
+                                } else {
+                                    smm.specific_mappings.insert(service.path, member.clone());
+                                }
+                            }
+                        }
+                        ServicesDecoratorArgs::Inherit => {
+                            smm.inheriting_members.push(member.clone());
+                        }
+                    }
+                }
+            }
+        }
+        Ok(smm)
+    }
+}

@@ -6,7 +6,7 @@ use quote::quote_spanned;
 use syn::{self, parse_quote_spanned, punctuated::Punctuated};
 
 use crate::{
-    service_member_map::{PreciseServiceImplKind, ServiceMemberMap, ServicesDecoratorArgs},
+    service_member_map::{PreciseServiceImplKind, ServiceMemberMap},
     try_flatten::TryFlatMap,
 };
 
@@ -24,7 +24,7 @@ impl<'a> DeriveGetServiceContext<'a> {
 
         let member_type_map: HashMap<syn::Member, &syn::Type> = self.member_type_map();
 
-        let service_member_map = self.service_member_map()?;
+        let service_member_map = ServiceMemberMap::new(self.struct_item)?;
 
         let get_service_ty_impls = self.get_service_ty_impls(&service_paths);
         let precise_get_service_member_impls =
@@ -868,40 +868,6 @@ impl<'a> DeriveGetServiceContext<'a> {
                 }
             )*
         )
-    }
-
-    fn service_member_map(&self) -> syn::Result<ServiceMemberMap> {
-        let mut smm = ServiceMemberMap::default();
-        for (field_idx, field) in self.struct_item.fields.iter().enumerate() {
-            let member = field
-                .ident
-                .clone()
-                .map_or(syn::Member::Unnamed(field_idx.into()), syn::Member::Named);
-            for attr in &field.attrs {
-                if let syn::Meta::List(meta) = &attr.meta
-                    && meta.path.is_ident("services")
-                {
-                    match syn::parse2::<ServicesDecoratorArgs>(meta.tokens.clone())? {
-                        ServicesDecoratorArgs::Services(services) => {
-                            for service in services.trait_paths {
-                                if let Some(precise_marker) = service.precise_marker {
-                                    smm.precise_mappings
-                                        .entry(precise_marker)
-                                        .or_default()
-                                        .insert(service.path, member.clone());
-                                } else {
-                                    smm.specific_mappings.insert(service.path, member.clone());
-                                }
-                            }
-                        }
-                        ServicesDecoratorArgs::Inherit => {
-                            smm.inheriting_members.push(member.clone());
-                        }
-                    }
-                }
-            }
-        }
-        Ok(smm)
     }
 
     fn member_type_map(&self) -> HashMap<syn::Member, &syn::Type> {
