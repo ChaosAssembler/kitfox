@@ -3,5 +3,8 @@
   "extends": [
     "config:best-practices",
     ":maintainLockFilesMonthly"
-  ]
+  ],
+  "pre-commit": {
+    "enabled": true
+  }
 }

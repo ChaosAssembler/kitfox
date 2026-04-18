@@ -1,2 +1,3 @@
 [tools]
+tombi = "0.9.10"
 "ubi:taiki-e/cargo-hack" = "0.6.41"
