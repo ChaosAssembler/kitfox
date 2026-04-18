@@ -1,3 +1,4 @@
 [tools]
+rust = "nightly-2026-01-01"
 tombi = "0.9.10"
 "ubi:taiki-e/cargo-hack" = "0.6.41"
