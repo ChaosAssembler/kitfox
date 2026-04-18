@@ -24,6 +24,10 @@ jobs:
           - clippy
           - test
           - test-nightly
+        resolution:
+          - locked
+          - minimal-versions
+          - direct-minimal-versions
 
     steps:
     - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
@@ -33,8 +37,9 @@ jobs:
     
     - uses: jdx/mise-action@146a28175021df8ca24f8ee1828cc2a60f980bd5 # v3.5.1
 
-    - name: Generate Lockfile with minimal Dependency Versions
-      run: cargo +nightly update -Zdirect-minimal-versions
+    - if: ${{ matrix.resolution != 'locked' }}
+      name: Generate Lockfile with minimal Dependency Versions
+      run: cargo +nightly update -Z${{ matrix.resolution  }}
 
     - name: Rust/Cargo Cache
       uses: actions/cache@8b402f58fbc84540c8b491a91e594a4576fec3d7 # v5.0.2
@@ -44,7 +49,7 @@ jobs:
           ~/.cargo/registry/index/
           ~/.cargo/registry/cache/
           ~/.cargo/git/db/
-        key: ${{ runner.os }}-cargo-${{ matrix.type }}-${{ hashFiles('**/Cargo.lock') }}
+        key: ${{ runner.os }}-cargo-${{ matrix.type }}-${{ matrix.resolution  }}-${{ hashFiles('**/Cargo.lock') }}
         restore-keys: |
           ${{ runner.os }}-cargo-${{ matrix.type }}
           ${{ runner.os }}-cargo
