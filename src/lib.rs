@@ -10,6 +10,13 @@
 #![cfg_attr(feature = "layout_for_ptr", feature(layout_for_ptr))]
 #![cfg_attr(feature = "ptr_alignment_type", feature(ptr_alignment_type))]
 
+#[cfg(feature = "negative_impls")]
+macro_rules! experimental_syntax {
+    ($($t:tt)*) => {
+        $($t)*
+    };
+}
+
 pub use host::*;
 pub use module::*;
 pub use opt_init::*;

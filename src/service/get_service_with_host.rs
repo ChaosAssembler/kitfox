@@ -25,7 +25,9 @@ where
 }
 
 #[cfg(feature = "negative_impls")]
-impl<'s, S, M> !GetService<'s, S> for OnceCell<M> {}
+experimental_syntax!(
+    impl<'s, S, M> !GetService<'s, S> for OnceCell<M> {}
+);
 impl<'s, 'h, S, H: ?Sized, M> GetServiceWithHost<'s, 'h, S, H> for OnceCell<M>
 where
     M: GetServiceWithHost<'s, 'h, S, H> + NewWithHost<'h, H>,
@@ -37,7 +39,9 @@ where
 }
 
 #[cfg(feature = "negative_impls")]
-impl<'s, S, M> !GetService<'s, S> for OnceLock<M> {}
+experimental_syntax!(
+    impl<'s, S, M> !GetService<'s, S> for OnceLock<M> {}
+);
 impl<'s, 'h, S, H: ?Sized, M> GetServiceWithHost<'s, 'h, S, H> for OnceLock<M>
 where
     M: GetServiceWithHost<'s, 'h, S, H> + NewWithHost<'h, H>,

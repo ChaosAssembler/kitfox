@@ -56,7 +56,9 @@ impl<'s, S: Service + ?Sized> GetService<'s, &'s S> for S {
 }
 
 #[cfg(feature = "negative_impls")]
-impl<'s, S: Service + ?Sized> !GetService<'s, Rc<S>> for S {}
+experimental_syntax!(
+    impl<'s, S: Service + ?Sized> !GetService<'s, Rc<S>> for S {}
+);
 #[cfg(all(feature = "negative_impls", feature = "with_negative_coherence"))]
 impl<'s, S: Service + ?Sized> RcGetService<'s, Rc<S>> for S {
     fn rc_get_service(self: &'s Rc<Self>) -> Rc<S> {
@@ -65,7 +67,9 @@ impl<'s, S: Service + ?Sized> RcGetService<'s, Rc<S>> for S {
 }
 
 #[cfg(feature = "negative_impls")]
-impl<'s, S: Service + ?Sized> !GetService<'s, Arc<S>> for S {}
+experimental_syntax!(
+    impl<'s, S: Service + ?Sized> !GetService<'s, Arc<S>> for S {}
+);
 #[cfg(all(feature = "negative_impls", feature = "with_negative_coherence"))]
 impl<'s, S: Service + ?Sized> ArcGetService<'s, Arc<S>> for S {
     fn arc_get_service(self: &'s Arc<Self>) -> Arc<S> {
@@ -74,7 +78,9 @@ impl<'s, S: Service + ?Sized> ArcGetService<'s, Arc<S>> for S {
 }
 
 #[cfg(feature = "negative_impls")]
-impl<'s, S: Service + ?Sized> !GetService<'s, rc::Weak<S>> for S {}
+experimental_syntax!(
+    impl<'s, S: Service + ?Sized> !GetService<'s, rc::Weak<S>> for S {}
+);
 #[cfg(all(feature = "negative_impls", feature = "with_negative_coherence"))]
 impl<'s, S: Service + ?Sized> RcGetService<'s, rc::Weak<S>> for S {
     fn rc_get_service(self: &'s Rc<Self>) -> rc::Weak<S> {
@@ -83,7 +89,9 @@ impl<'s, S: Service + ?Sized> RcGetService<'s, rc::Weak<S>> for S {
 }
 
 #[cfg(feature = "negative_impls")]
-impl<'s, S: Service + ?Sized> !GetService<'s, sync::Weak<S>> for S {}
+experimental_syntax!(
+    impl<'s, S: Service + ?Sized> !GetService<'s, sync::Weak<S>> for S {}
+);
 #[cfg(all(feature = "negative_impls", feature = "with_negative_coherence"))]
 impl<'s, S: Service + ?Sized> ArcGetService<'s, sync::Weak<S>> for S {
     fn arc_get_service(self: &'s Arc<Self>) -> sync::Weak<S> {
