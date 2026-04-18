@@ -2,3 +2,7 @@
 rust = "nightly-2026-01-01"
 tombi = "0.9.10"
 "ubi:taiki-e/cargo-hack" = "0.6.41"
+
+[tasks]
+clippy = "cargo hack clippy --feature-powerset --optional-deps --message-format=json-diagnostic-rendered-ansi --workspace --all-targets"
+fix = "mise run clippy -- --fix --allow-staged"

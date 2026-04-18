@@ -3,9 +3,6 @@ name = "kitfox-derive"
 version = "0.1.0"
 edition = "2024"
 
-[lints]
-workspace = true
-
 [lib]
 proc-macro = true
 
@@ -13,8 +10,11 @@ proc-macro = true
 either = "1.0.0"
 proc-macro2 = "1.0.101"
 quote = "1.0.25"
-syn = { version = "2.0.0", features = ["full", "extra-traits"] }
+syn = { version = "2.0.0", features = ["extra-traits", "full"] }
 
 [features]
 negative_impls = []
 with_negative_coherence = []
+
+[lints]
+workspace = true

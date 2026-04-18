@@ -3,29 +3,32 @@ name = "kitfox"
 version = "0.1.0"
 edition = "2024"
 
-[dependencies]
-kitfox-derive.path = "kitfox-derive"
-
-[features]
-negative_impls = ["kitfox-derive/negative_impls"]
-with_negative_coherence = ["kitfox-derive/with_negative_coherence"]
-lazy_type_alias = []
-get_mut_unchecked = []
-non_lifetime_binders = []
-layout_for_ptr = []
-alloc_layout_extra = []
-ptr_alignment_type = []
-
 [workspace]
 members = [".", "kitfox-derive"]
-default-members = [".", "kitfox-derive"]
+
+[workspace.lints.clippy]
+allow_attributes = "warn"
+similar_names = "allow"
+single_match_else = "allow"
+struct_field_names = "allow"
 
 [workspace.lints.clippy.all]
 level = "warn"
 priority = -1
 
-[workspace.lints.clippy]
-allow_attributes = "warn"
-struct_field_names = "allow"
-single_match_else = "allow"
-similar_names = "allow"
+[dependencies]
+kitfox-derive.path = "kitfox-derive"
+
+[dev-dependencies]
+heapless = "0.9.2"
+proptest = "1.11.0"
+
+[features]
+alloc_layout_extra = []
+get_mut_unchecked = []
+layout_for_ptr = []
+lazy_type_alias = []
+negative_impls = ["kitfox-derive/negative_impls"]
+non_lifetime_binders = []
+ptr_alignment_type = []
+with_negative_coherence = ["kitfox-derive/with_negative_coherence"]
