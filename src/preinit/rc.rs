@@ -1,7 +1,7 @@
+#[cfg(feature = "ptr_alignment_type")]
+use std::mem::Alignment;
 #[cfg(feature = "layout_for_ptr")]
 use std::mem::align_of_val_raw;
-#[cfg(all(feature = "ptr_alignment_type", not(feature = "alloc_layout_extra")))]
-use std::ptr::Alignment;
 use std::{
     alloc::Layout,
     cell::Cell,
@@ -23,9 +23,9 @@ where
     unsafe { align_of_val(&*val) }
 }
 
-#[cfg(not(any(feature = "ptr_alignment_type", feature = "alloc_layout_extra")))]
+#[cfg(not(any(feature = "ptr_alignment_type")))]
 struct Alignment(usize);
-#[cfg(not(any(feature = "ptr_alignment_type", feature = "alloc_layout_extra")))]
+#[cfg(not(any(feature = "ptr_alignment_type")))]
 impl Alignment {
     fn new(align: usize) -> Option<Self> {
         if align.is_power_of_two() {
@@ -92,9 +92,9 @@ impl<T> PreRc<T> {
 
         let layout = Layout::new::<RcInnerHeader>();
 
-        #[cfg(feature = "alloc_layout_extra")]
-        let padding = layout.padding_needed_for(align);
-        #[cfg(not(feature = "alloc_layout_extra"))]
+        #[cfg(feature = "ptr_alignment_type")]
+        let padding = layout.padding_needed_for(unsafe { Alignment::new_unchecked(align) });
+        #[cfg(not(feature = "ptr_alignment_type"))]
         let padding = {
             if let Some(align) = Alignment::new(align) {
                 let align_m1 = align.as_usize() - 1;

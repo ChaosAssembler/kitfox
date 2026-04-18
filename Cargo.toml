@@ -24,7 +24,6 @@ heapless = "0.9.2"
 proptest = "1.11.0"
 
 [features]
-alloc_layout_extra = []
 get_mut_unchecked = []
 layout_for_ptr = []
 lazy_type_alias = []

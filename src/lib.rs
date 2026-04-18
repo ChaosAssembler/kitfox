@@ -8,7 +8,6 @@
 #![cfg_attr(feature = "get_mut_unchecked", feature(get_mut_unchecked))]
 #![cfg_attr(feature = "non_lifetime_binders", feature(non_lifetime_binders))]
 #![cfg_attr(feature = "layout_for_ptr", feature(layout_for_ptr))]
-#![cfg_attr(feature = "alloc_layout_extra", feature(alloc_layout_extra))]
 #![cfg_attr(feature = "ptr_alignment_type", feature(ptr_alignment_type))]
 
 pub use host::*;
