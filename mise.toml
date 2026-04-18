@@ -1,6 +1,6 @@
 [tools]
 tombi = "0.9.10"
-"ubi:taiki-e/cargo-hack" = "0.6.41"
+"ubi:taiki-e/cargo-hack" = "0.6.44"
 
 [tasks]
 test = "cargo hack test --feature-powerset --optional-deps --workspace --all-targets"
