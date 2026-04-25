@@ -8,6 +8,9 @@ pub use kitfox_derive::GetService;
 pub trait GetService<'service, Service> {
     fn get_service(&'service self) -> Service;
 }
+pub trait GetServiceMut<'service, Service> {
+    fn get_service_mut(&'service mut self) -> Service;
+}
 
 pub trait RcGetService<'service, Service> {
     fn rc_get_service(self: &'service Rc<Self>) -> Service;

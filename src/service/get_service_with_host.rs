@@ -13,6 +13,9 @@ use super::GetService;
 pub trait GetServiceWithHost<'service, 'host, Service, Host: ?Sized> {
     fn get_service_with_host(&'service self, host: &'host Host) -> Service;
 }
+pub trait GetServiceWithHostMut<'service, 'host, Service, Host: ?Sized> {
+    fn get_service_with_host_mut(&'service mut self, host: &'host Host) -> Service;
+}
 
 #[cfg(all(feature = "negative_impls", feature = "with_negative_coherence"))]
 impl<'s, 'h, S, H: ?Sized, M: ?Sized> GetServiceWithHost<'s, 'h, S, H> for M

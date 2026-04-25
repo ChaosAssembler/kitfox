@@ -65,6 +65,11 @@ impl<'a> DeriveGetServiceContext<'a> {
                         self as _
                     }
                 }
+                impl<'__kitfox_s> ::kitfox::GetServiceMut<'__kitfox_s, &'__kitfox_s mut dyn #service_paths> for #struct_ident {
+                    fn get_service_mut(&'__kitfox_s mut self) -> &'__kitfox_s mut dyn #service_paths {
+                        self as _
+                    }
+                }
                 impl<'__kitfox_s> ::kitfox::RcGetService<'__kitfox_s, ::std::rc::Rc<dyn #service_paths>> for #struct_ident {
                     fn rc_get_service(self: &'__kitfox_s ::std::rc::Rc<Self>) -> ::std::rc::Rc<dyn #service_paths> {
                         self.clone() as _

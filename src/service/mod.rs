@@ -17,6 +17,7 @@ pub use get_service_with_host::*;
 ))]
 pub trait Service:
     for<'s> GetService<'s, &'s Self>
+    + for<'s> GetServiceMut<'s, &'s mut Self>
     + for<'s> RcGetService<'s, Rc<Self>>
     + for<'s> ArcGetService<'s, Arc<Self>>
     + for<'s> RcGetService<'s, rc::Weak<Self>>
@@ -31,6 +32,7 @@ pub trait Service:
 ))]
 pub trait Service:
     for<'s> GetService<'s, &'s Self>
+    + for<'s> GetServiceMut<'s, &'s mut Self>
     + for<'s> RcGetService<'s, Rc<Self>>
     + for<'s> ArcGetService<'s, Arc<Self>>
     + for<'s> RcGetService<'s, rc::Weak<Self>>
@@ -51,6 +53,11 @@ pub trait Service:
 
 impl<'s, S: Service + ?Sized> GetService<'s, &'s S> for S {
     fn get_service(&'s self) -> &'s S {
+        self
+    }
+}
+impl<'s, S: Service + ?Sized> GetServiceMut<'s, &'s mut S> for S {
+    fn get_service_mut(&'s mut self) -> &'s mut S {
         self
     }
 }
