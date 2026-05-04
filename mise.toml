@@ -1,5 +1,5 @@
 [tools]
-tombi = "0.10.2"
+tombi = "0.10.3"
 "ubi:taiki-e/cargo-hack" = "0.6.44"
 
 [tasks]
