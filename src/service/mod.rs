@@ -111,63 +111,47 @@ impl<'s, S: Service + ?Sized> ArcWeakGetService<'s, sync::Weak<S>> for S {
 }
 
 #[cfg(not(all(feature = "negative_impls", feature = "with_negative_coherence")))]
-impl<'s, 'h, S: Service + GetService<'s, S2> + ?Sized, S2, H: ?Sized>
-    GetServiceWithHost<'s, 'h, S2, H> for S
+impl<'s, 'h, S: Service + ?Sized, S2, H: ?Sized> GetServiceWithHost<'s, 'h, S2, H> for S
+where
+    S: GetService<'s, S2>,
 {
     fn get_service_with_host(&'s self, _host: &'h H) -> S2 {
         self.get_service()
     }
 }
-
 #[cfg(not(all(feature = "negative_impls", feature = "with_negative_coherence")))]
-impl<'s, 'h, S: Service + ?Sized, H: ?Sized> RcGetServiceWithHost<'s, 'h, &'s S, H> for S {
-    fn rc_get_service_with_host(self: &'s Rc<Self>, _host: &'h H) -> &'s S {
-        self
-    }
-}
-#[cfg(not(all(feature = "negative_impls", feature = "with_negative_coherence")))]
-impl<'s, 'h, S: Service + ?Sized, H: ?Sized> RcGetServiceWithHost<'s, 'h, Rc<S>, H> for S {
-    fn rc_get_service_with_host(self: &'s Rc<Self>, _host: &'h H) -> Rc<S> {
-        self.clone()
-    }
-}
-#[cfg(not(all(feature = "negative_impls", feature = "with_negative_coherence")))]
-impl<'s, 'h, S: Service + ?Sized, H: ?Sized> ArcGetServiceWithHost<'s, 'h, &'s S, H> for S {
-    fn arc_get_service_with_host(self: &'s Arc<Self>, _host: &'h H) -> &'s S {
-        self
-    }
-}
-#[cfg(not(all(feature = "negative_impls", feature = "with_negative_coherence")))]
-impl<'s, 'h, S: Service + ?Sized, H: ?Sized> ArcGetServiceWithHost<'s, 'h, Arc<S>, H> for S {
-    fn arc_get_service_with_host(self: &'s Arc<Self>, _host: &'h H) -> Arc<S> {
-        self.clone()
-    }
-}
-#[cfg(not(all(feature = "negative_impls", feature = "with_negative_coherence")))]
-impl<'s, 'h, S: Service + ?Sized, H: ?Sized> RcGetServiceWithHost<'s, 'h, rc::Weak<S>, H> for S {
-    fn rc_get_service_with_host(self: &'s Rc<Self>, _host: &'h H) -> rc::Weak<S> {
-        Rc::downgrade(self)
-    }
-}
-#[cfg(not(all(feature = "negative_impls", feature = "with_negative_coherence")))]
-impl<'s, 'h, S: Service + ?Sized, H: ?Sized> ArcGetServiceWithHost<'s, 'h, sync::Weak<S>, H> for S {
-    fn arc_get_service_with_host(self: &'s Arc<Self>, _host: &'h H) -> sync::Weak<S> {
-        Arc::downgrade(self)
-    }
-}
-#[cfg(not(all(feature = "negative_impls", feature = "with_negative_coherence")))]
-impl<'s, 'h, S: Service + ?Sized, H: ?Sized> RcWeakGetServiceWithHost<'s, 'h, rc::Weak<S>, H>
-    for S
+impl<'s, 'h, S: Service + ?Sized, S2, H: ?Sized> RcGetServiceWithHost<'s, 'h, S2, H> for S
+where
+    Rc<S>: GetService<'s, S2>,
 {
-    fn rc_weak_get_service_with_host(this: &'s rc::Weak<Self>, _host: &'h H) -> rc::Weak<S> {
-        this.clone()
+    fn rc_get_service_with_host(self: &'s Rc<S>, _host: &'h H) -> S2 {
+        self.get_service()
     }
 }
 #[cfg(not(all(feature = "negative_impls", feature = "with_negative_coherence")))]
-impl<'s, 'h, S: Service + ?Sized, H: ?Sized> ArcWeakGetServiceWithHost<'s, 'h, sync::Weak<S>, H>
-    for S
+impl<'s, 'h, S: Service + ?Sized, S2, H: ?Sized> ArcGetServiceWithHost<'s, 'h, S2, H> for S
+where
+    Arc<S>: GetService<'s, S2>,
 {
-    fn arc_weak_get_service_with_host(this: &'s sync::Weak<Self>, _host: &'h H) -> sync::Weak<S> {
-        this.clone()
+    fn arc_get_service_with_host(self: &'s Arc<S>, _host: &'h H) -> S2 {
+        self.get_service()
+    }
+}
+#[cfg(not(all(feature = "negative_impls", feature = "with_negative_coherence")))]
+impl<'s, 'h, S: Service + ?Sized, S2, H: ?Sized> RcWeakGetServiceWithHost<'s, 'h, S2, H> for S
+where
+    rc::Weak<S>: GetService<'s, S2>,
+{
+    fn rc_weak_get_service_with_host(this: &'s rc::Weak<Self>, _host: &'h H) -> S2 {
+        this.get_service()
+    }
+}
+#[cfg(not(all(feature = "negative_impls", feature = "with_negative_coherence")))]
+impl<'s, 'h, S: Service + ?Sized, S2, H: ?Sized> ArcWeakGetServiceWithHost<'s, 'h, S2, H> for S
+where
+    sync::Weak<S>: GetService<'s, S2>,
+{
+    fn arc_weak_get_service_with_host(this: &'s sync::Weak<Self>, _host: &'h H) -> S2 {
+        this.get_service()
     }
 }
