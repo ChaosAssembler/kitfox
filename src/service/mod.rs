@@ -111,11 +111,14 @@ impl<'s, S: Service + ?Sized> ArcWeakGetService<'s, sync::Weak<S>> for S {
 }
 
 #[cfg(not(all(feature = "negative_impls", feature = "with_negative_coherence")))]
-impl<'s, 'h, S: Service + ?Sized, H: ?Sized> GetServiceWithHost<'s, 'h, &'s S, H> for S {
-    fn get_service_with_host(&'s self, _host: &'h H) -> &'s S {
-        self
+impl<'s, 'h, S: Service + GetService<'s, S2> + ?Sized, S2, H: ?Sized>
+    GetServiceWithHost<'s, 'h, S2, H> for S
+{
+    fn get_service_with_host(&'s self, _host: &'h H) -> S2 {
+        self.get_service()
     }
 }
+
 #[cfg(not(all(feature = "negative_impls", feature = "with_negative_coherence")))]
 impl<'s, 'h, S: Service + ?Sized, H: ?Sized> RcGetServiceWithHost<'s, 'h, &'s S, H> for S {
     fn rc_get_service_with_host(self: &'s Rc<Self>, _host: &'h H) -> &'s S {
