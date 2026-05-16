@@ -45,6 +45,47 @@ pub(crate) fn service_impl(args: TokenStream, token_stream: TokenStream) -> Toke
                     ::std::sync::Arc::downgrade(self)
                 }
             }
+
+            impl<'s, 'h, S, H: ?Sized> GetServiceWithHost<'s, 'h, S, H> for dyn #trait_ident
+            where
+                Self: GetService<'s, S>,
+            {
+                fn get_service_with_host(&'s self, _host: &'h H) -> S {
+                    self.get_service()
+                }
+            }
+            impl<'s, 'h, S, H: ?Sized> RcGetServiceWithHost<'s, 'h, S, H> for dyn #trait_ident
+            where
+                Rc<Self>: GetService<'s, S>,
+            {
+                fn rc_get_service_with_host(self: &'s Rc<Self>, _host: &'h H) -> S {
+                    self.get_service()
+                }
+            }
+            impl<'s, 'h, S, H: ?Sized> ArcGetServiceWithHost<'s, 'h, S, H> for dyn #trait_ident
+            where
+                Arc<Self>: GetService<'s, S>,
+            {
+                fn arc_get_service_with_host(self: &'s Arc<Self>, _host: &'h H) -> S {
+                    self.get_service()
+                }
+            }
+            impl<'s, 'h, S, H: ?Sized> RcWeakGetServiceWithHost<'s, 'h, S, H> for dyn #trait_ident
+            where
+                rc::Weak<Self>: GetService<'s, S>,
+            {
+                fn rc_weak_get_service_with_host(this: &'s rc::Weak<Self>, _host: &'h H) -> S {
+                    this.get_service()
+                }
+            }
+            impl<'s, 'h, S, H: ?Sized> ArcWeakGetServiceWithHost<'s, 'h, S, H> for dyn #trait_ident
+            where
+                sync::Weak<Self>: GetService<'s, S>,
+            {
+                fn arc_weak_get_service_with_host(this: &'s sync::Weak<Self>, _host: &'h H) -> S {
+                    this.get_service()
+                }
+            }
         )
     };
 
