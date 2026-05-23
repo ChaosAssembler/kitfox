@@ -25,12 +25,22 @@ pub(crate) fn host_impl(args: TokenStream, token_stream: TokenStream) -> TokenSt
                         for<'__kitfox_s> ::kitfox::GetService<'__kitfox_s, ::std::sync::Arc<dyn #service_path>>
                     ),
                 );
+                trait_item.supertraits.push(
+                    parse_quote_spanned!(span =>
+                        for<'__kitfox_s> ::kitfox::GetService<'__kitfox_s, ::std::sync::Weak<dyn #service_path>>
+                    ),
+                );
             }
             Some(PreciseServiceImplKind::Rc) => {
                 trait_item.supertraits.push(get_service_ref);
                 trait_item.supertraits.push(
                     parse_quote_spanned!(span =>
                         for<'__kitfox_s> ::kitfox::GetService<'__kitfox_s, ::std::rc::Rc<dyn #service_path>>
+                    ),
+                );
+                trait_item.supertraits.push(
+                    parse_quote_spanned!(span =>
+                        for<'__kitfox_s> ::kitfox::GetService<'__kitfox_s, ::std::rc::Weak<dyn #service_path>>
                     ),
                 );
             }
