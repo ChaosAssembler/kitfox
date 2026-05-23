@@ -56,7 +56,7 @@ pub(crate) fn service_impl(args: TokenStream, token_stream: TokenStream) -> Toke
             }
             impl<'__kitfox_s, '__kitfox_h, __KITFOX_S, __KITFOX_H: ?Sized> ::kitfox::RcGetServiceWithHost<'__kitfox_s, '__kitfox_h, __KITFOX_S, __KITFOX_H> for dyn #trait_ident
             where
-                ::std::rc::Rc<Self>: ::kitfox::GetService<'__kitfox_s, __KITFOX_S>,
+                Self: ::kitfox::RcGetService<'__kitfox_s, __KITFOX_S>,
             {
                 fn rc_get_service_with_host(self: &'__kitfox_s ::std::rc::Rc<Self>, _host: &'__kitfox_h __KITFOX_H) -> __KITFOX_S {
                     self.get_service()
@@ -64,7 +64,7 @@ pub(crate) fn service_impl(args: TokenStream, token_stream: TokenStream) -> Toke
             }
             impl<'__kitfox_s, '__kitfox_h, __KITFOX_S, __KITFOX_H: ?Sized> ::kitfox::ArcGetServiceWithHost<'__kitfox_s, '__kitfox_h, __KITFOX_S, __KITFOX_H> for dyn #trait_ident
             where
-                ::std::sync::Arc<Self>: ::kitfox::GetService<'__kitfox_s, __KITFOX_S>,
+                Self: ::kitfox::ArcGetService<'__kitfox_s, __KITFOX_S>,
             {
                 fn arc_get_service_with_host(self: &'__kitfox_s ::std::sync::Arc<Self>, _host: &'__kitfox_h __KITFOX_H) -> __KITFOX_S {
                     self.get_service()
@@ -72,7 +72,7 @@ pub(crate) fn service_impl(args: TokenStream, token_stream: TokenStream) -> Toke
             }
             impl<'__kitfox_s, '__kitfox_h, __KITFOX_S, __KITFOX_H: ?Sized> ::kitfox::RcWeakGetServiceWithHost<'__kitfox_s, '__kitfox_h, __KITFOX_S, __KITFOX_H> for dyn #trait_ident
             where
-                ::std::rc::Weak<Self>: ::kitfox::GetService<'__kitfox_s, __KITFOX_S>,
+                Self: ::kitfox::RcWeakGetService<'__kitfox_s, __KITFOX_S>,
             {
                 fn rc_weak_get_service_with_host(this: &'__kitfox_s ::std::rc::Weak<Self>, _host: &'__kitfox_h __KITFOX_H) -> __KITFOX_S {
                     this.get_service()
@@ -80,7 +80,7 @@ pub(crate) fn service_impl(args: TokenStream, token_stream: TokenStream) -> Toke
             }
             impl<'__kitfox_s, '__kitfox_h, __KITFOX_S, __KITFOX_H: ?Sized> ::kitfox::ArcWeakGetServiceWithHost<'__kitfox_s, '__kitfox_h, __KITFOX_S, __KITFOX_H> for dyn #trait_ident
             where
-                ::std::sync::Weak<Self>: ::kitfox::GetService<'__kitfox_s, __KITFOX_S>,
+                Self: ::kitfox::ArcWeakGetService<'__kitfox_s, __KITFOX_S>,
             {
                 fn arc_weak_get_service_with_host(this: &'__kitfox_s ::std::sync::Weak<Self>, _host: &'__kitfox_h __KITFOX_H) -> __KITFOX_S {
                     this.get_service()
