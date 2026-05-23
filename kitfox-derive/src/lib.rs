@@ -10,6 +10,7 @@ use syn::{parse_macro_input, parse_quote_spanned};
 mod macros;
 
 mod get_service;
+mod host;
 mod host_default;
 mod service;
 mod service_member_map;
@@ -33,6 +34,11 @@ pub fn derive_host_default_rc(token_stream: TokenStream) -> TokenStream {
 #[proc_macro_derive(HostDefaultArc, attributes(services, deferred))]
 pub fn derive_host_default_arc(token_stream: TokenStream) -> TokenStream {
     derive_host_default_arc_impl(token_stream)
+}
+
+#[proc_macro_attribute]
+pub fn host(args: TokenStream, token_stream: TokenStream) -> TokenStream {
+    host::host_impl(args, token_stream)
 }
 
 #[proc_macro_attribute]
