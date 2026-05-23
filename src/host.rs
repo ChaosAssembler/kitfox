@@ -2,6 +2,8 @@ use std::{rc::Rc, sync::Arc};
 
 pub use kitfox_derive::{HostDefault, HostDefaultArc, HostDefaultRc};
 
+pub use kitfox_derive::host;
+
 pub trait HostDefault: Default + HostDefaultRc + HostDefaultArc {}
 impl<T> HostDefault for T where T: Default {}
 
