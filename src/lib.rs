@@ -27,4 +27,5 @@ mod host;
 mod module;
 mod opt_init;
 mod preinit;
+mod scope;
 mod service;
