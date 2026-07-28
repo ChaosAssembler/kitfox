@@ -11,10 +11,6 @@ pub use kitfox_derive::service;
 pub use get_service::*;
 pub use get_service_with_host::*;
 
-#[cfg(any(
-    not(feature = "non_lifetime_binders"),
-    all(feature = "negative_impls", feature = "with_negative_coherence")
-))]
 pub trait Service:
     for<'s> GetService<'s, &'s Self>
     + for<'s> RcGetService<'s, Rc<Self>>
@@ -23,29 +19,6 @@ pub trait Service:
     + for<'s> ArcGetService<'s, sync::Weak<Self>>
     + for<'s> RcWeakGetService<'s, rc::Weak<Self>>
     + for<'s> ArcWeakGetService<'s, sync::Weak<Self>>
-{
-}
-#[cfg(all(
-    feature = "non_lifetime_binders",
-    not(all(feature = "negative_impls", feature = "with_negative_coherence"))
-))]
-pub trait Service:
-    for<'s> GetService<'s, &'s Self>
-    + for<'s> RcGetService<'s, Rc<Self>>
-    + for<'s> ArcGetService<'s, Arc<Self>>
-    + for<'s> RcGetService<'s, rc::Weak<Self>>
-    + for<'s> ArcGetService<'s, sync::Weak<Self>>
-    + for<'s> RcWeakGetService<'s, rc::Weak<Self>>
-    + for<'s> ArcWeakGetService<'s, sync::Weak<Self>>
-    + for<'s, 'h, H> GetServiceWithHost<'s, 'h, &'s Self, H>
-    + for<'s, 'h, H> RcGetServiceWithHost<'s, 'h, &'s Self, H>
-    + for<'s, 'h, H> RcGetServiceWithHost<'s, 'h, Rc<Self>, H>
-    + for<'s, 'h, H> ArcGetServiceWithHost<'s, 'h, &'s Self, H>
-    + for<'s, 'h, H> ArcGetServiceWithHost<'s, 'h, Arc<Self>, H>
-    + for<'s, 'h, H> RcGetServiceWithHost<'s, 'h, rc::Weak<Self>, H>
-    + for<'s, 'h, H> ArcGetServiceWithHost<'s, 'h, sync::Weak<Self>, H>
-    + for<'s, 'h, H> RcWeakGetServiceWithHost<'s, 'h, rc::Weak<Self>, H>
-    + for<'s, 'h, H> ArcWeakGetServiceWithHost<'s, 'h, sync::Weak<Self>, H>
 {
 }
 
