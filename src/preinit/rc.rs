@@ -1,11 +1,9 @@
 #[cfg(feature = "ptr_alignment_type")]
 use std::mem::Alignment;
-#[cfg(feature = "layout_for_ptr")]
-use std::mem::align_of_val_raw;
 use std::{
     alloc::Layout,
     cell::Cell,
-    mem::{ManuallyDrop, MaybeUninit},
+    mem::{ManuallyDrop, MaybeUninit, align_of_val_raw},
     rc::{Rc, Weak},
 };
 
@@ -14,14 +12,6 @@ use crate::GetServiceWithHost;
 use crate::{GetService, IntoWithHost, NewWithHost};
 
 use super::HasDefaultPreInit;
-
-#[cfg(not(feature = "layout_for_ptr"))]
-const unsafe fn align_of_val_raw<T>(val: *const T) -> usize
-where
-    T: ?Sized,
-{
-    unsafe { align_of_val(&*val) }
-}
 
 #[cfg(not(any(feature = "ptr_alignment_type")))]
 struct Alignment(usize);
