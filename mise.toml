@@ -6,4 +6,5 @@ tombi = "1.1.7"
 [tasks]
 test = "cargo hack test --feature-powerset --optional-deps --workspace --all-targets"
 clippy = "cargo hack clippy --feature-powerset --optional-deps --workspace --all-targets"
+lint-ide = "mise run clippy -- --message-format=json-diagnostic-rendered-ansi"
 fix = "mise run clippy -- --fix --allow-staged"
