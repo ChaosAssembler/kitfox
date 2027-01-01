@@ -83,6 +83,7 @@ impl<T> PreRc<T> {
         let layout = Layout::new::<RcInnerHeader>();
 
         #[cfg(feature = "ptr_alignment_type")]
+        #[expect(clippy::incompatible_msrv, reason = "Soon to be stabilized")]
         let padding = layout.padding_needed_for(unsafe { Alignment::new_unchecked(align) });
         #[cfg(not(feature = "ptr_alignment_type"))]
         let padding = {
