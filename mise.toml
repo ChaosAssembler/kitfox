@@ -1,7 +1,7 @@
 [tools]
 pre-commit = "4.6.0"
 tombi = "1.12.11"
-"github:taiki-e/cargo-hack" = "0.6.45"
+"github:taiki-e/cargo-hack" = "0.6.48"
 
 [tasks]
 test = "cargo hack test --feature-powerset --optional-deps --workspace --all-targets"
