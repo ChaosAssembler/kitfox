@@ -2,7 +2,7 @@
 use crate::GetServiceWithHost;
 use crate::{GetService, HasDefaultPreInit, NewWithHost, module::IntoWithHost};
 
-#[cfg_attr(not(feature = "lazy_type_alias"), expect(type_alias_bounds))]
+#[cfg_attr(not(feature = "checked_type_aliases"), expect(type_alias_bounds))]
 pub type OptInitDefault<M: HasDefaultPreInit> = OptInit<M::DefaultPreInit, M>;
 
 pub enum OptInit<P, M> {

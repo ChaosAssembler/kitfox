@@ -24,9 +24,9 @@ heapless = "=0.9.3"
 proptest = "=1.11.0"
 
 [features]
+checked_type_aliases = []
 get_mut_unchecked = []
 layout_for_ptr = []
-lazy_type_alias = []
 negative_impls = ["kitfox-derive/negative_impls"]
 ptr_alignment_type = []
 with_negative_coherence = ["kitfox-derive/with_negative_coherence"]
