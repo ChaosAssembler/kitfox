@@ -1,3 +1,7 @@
+//! Proc-macro derives and attributes for the `kitfox` dependency injection crate.
+//!
+//! This crate is re-exported by `kitfox`.
+
 use host_default::{
     derive_host_default_arc_impl, derive_host_default_impl, derive_host_default_rc_impl,
 };

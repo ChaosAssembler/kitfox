@@ -1,10 +1,34 @@
 [package]
 name = "kitfox"
-version = "0.1.0"
-edition = "2024"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Type-safe dependency injection with cyclic dependency support"
+readme = "README.md"
+repository.workspace = true
+license.workspace = true
+keywords.workspace = true
+categories.workspace = true
+include.workspace = true
 
 [workspace]
 members = [".", "kitfox-derive"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+repository = "https://github.com/ChaosAssembler/kitfox"
+license = "MIT"
+keywords = [
+  "dependency-injection",
+  "di",
+  "inversion-of-control",
+  "services",
+  "type-safe"
+]
+categories = ["rust-patterns"]
+include = ["Cargo.toml", "LICENSE", "README.md", "src/**/*", "tests/**/*"]
 
 [workspace.lints.clippy]
 allow_attributes = "warn"
@@ -17,7 +41,7 @@ level = "warn"
 priority = -1
 
 [dependencies]
-kitfox-derive.path = "kitfox-derive"
+kitfox-derive = { path = "kitfox-derive", version = "0.1.0" }
 
 [dev-dependencies]
 heapless = "=0.9.3"
@@ -29,3 +53,6 @@ get_mut_unchecked = []
 negative_impls = ["kitfox-derive/negative_impls"]
 ptr_alignment_type = []
 with_negative_coherence = ["kitfox-derive/with_negative_coherence"]
+
+[lints]
+workspace = true
