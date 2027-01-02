@@ -45,7 +45,7 @@ kitfox-derive = { path = "kitfox-derive", version = "0.1.0" }
 
 [dev-dependencies]
 heapless = "=0.9.4"
-proptest = "=1.11.0"
+proptest = "=1.12.0"
 
 [features]
 checked_type_aliases = []
